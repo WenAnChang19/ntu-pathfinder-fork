@@ -3,7 +3,7 @@ backend/.venv/
 backend/__pycache__/
 backend/**/__pycache__/
 backend/*.db
-backend/tests/test.db
+backend/tests/*.db
 
 # Node
 frontend/node_modules/
@@ -13,3 +13,6 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Claude Code personal settings
+.claude/settings.local.json
