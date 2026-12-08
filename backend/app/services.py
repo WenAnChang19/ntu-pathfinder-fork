@@ -19,6 +19,13 @@ def slot_text(slots: list[dict]) -> str:
 
 # ---------------------------------------------------------------- 路徑搜尋
 def search_paths(query: str, paths: list[dict]) -> list[dict]:
+    """關鍵字比對計分。
+
+    - 標題完整出現在輸入中：+10；輸入完整出現在標題中（如「類比 IC」）：+6。
+    - 關鍵字命中：長度 >= 3 的字詞 +3、2 個字 +2、單字或純英文縮寫（如 ic、ai）+1；
+      同一條路徑的縮寫最多只計一次，避免「IC」同時命中多條路徑時分數接近。
+    - 摘要命中 +1。
+    """
     q = (query or "").strip().lower()
     if not q:
         return [{"path": p, "score": 0, "matched": []} for p in paths]
@@ -26,14 +33,28 @@ def search_paths(query: str, paths: list[dict]) -> list[dict]:
     for p in paths:
         score = 0
         matched = []
-        if p["title"].lower() in q or q in p["title"].lower():
+        title = p["title"].lower()
+        if title in q:
             score += 10
             matched.append(p["title"])
+        elif q in title:
+            score += 6
+            matched.append(p["title"])
+        short_hit = False
         for kw in p["keywords"]:
             k = kw.lower()
-            if k in q:
-                score += 3 if len(k) > 1 else 1
-                matched.append(kw)
+            if k not in q:
+                continue
+            if len(k) >= 3 and not (k.isascii() and len(k) <= 3):
+                score += 3
+            elif len(k) == 2 and not k.isascii():
+                score += 2
+            else:
+                if short_hit:
+                    continue
+                short_hit = True
+                score += 1
+            matched.append(kw)
         if q in p["summary"].lower():
             score += 1
         if score:
@@ -157,16 +178,23 @@ def suggest_schedule(courses: dict[str, dict], path: dict, completed: list[str],
             if cid in courses and cid not in done and cid not in ordered:
                 ordered.append(cid)
 
+    # 年級不依賴學期名稱：以起始學期為基準，依序推算（「下」之後進入下一年）。
+    # 名稱能解析出「大X」時沿用；否則以已修學分推估起始年級（每年約 30 學分），至少大一。
     semesters = []
-    term = start_term
-    year_no, _ = _parse_label(start_label)
+    term = start_term if start_term in ("上", "下") else "上"
+    year_no = _parse_label(start_label)[0]
+    if year_no is None:
+        credits_done = sum(courses[c]["credits"] for c in completed if c in courses)
+        year_no = max(1, min(4, credits_done // 30 + 1))
     label_year = year_no
+    custom = _parse_label(start_label)[0] is None and bool(start_label)
     for i in range(num_semesters):
         if i > 0:
             if term == "下":
                 label_year += 1
             term = next_term(term)
-        semesters.append({"label": f"大{_cn(label_year)}{term}", "term": term, "year": label_year, "course_ids": []})
+        label = f"{start_label} +{i}" if custom and i > 0 else (start_label if custom else f"大{_cn(label_year)}{term}")
+        semesters.append({"label": label, "term": term, "year": label_year, "course_ids": []})
 
     remaining = list(ordered)
     reasons: dict[str, str] = {}
@@ -217,9 +245,10 @@ def _cn(n: int) -> str:
     return {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六"}.get(n, str(n))
 
 
-def _parse_label(label: str) -> tuple[int, str]:
+def _parse_label(label: str) -> tuple[int | None, str]:
+    """從「大二上」這類名稱解析年級與學期；解析不到年級時回傳 None，由呼叫端推算。"""
     mapping = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6}
-    year = 1
+    year = None
     for ch, n in mapping.items():
         if f"大{ch}" in (label or ""):
             year = n

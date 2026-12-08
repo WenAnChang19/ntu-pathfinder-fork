@@ -142,9 +142,20 @@ export type Meta = {
   departments: string[]
 }
 
+export const TOKEN_KEY = 'ntu-pathfinder-token'
+export function getToken(): string {
+  try { return localStorage.getItem(TOKEN_KEY) ?? '' } catch { return '' }
+}
+export function setToken(token: string) {
+  try { token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
+}
+
+export type AuthUser = { username: string; token: string }
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const token = getToken()
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Token': token } : {}) },
     ...init,
   })
   if (!res.ok) {
@@ -198,13 +209,17 @@ export const api = {
     max_credits: number
     workload_limit: number
   }) => request<SuggestResult>('/api/plans/suggest', { method: 'POST', body: JSON.stringify(body) }),
-  plans: (owner: string) => request<Plan[]>(`/api/plans${qs({ owner })}`),
+  register: (body: { username: string; password: string }) => request<AuthUser>('/api/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: { username: string; password: string }) => request<AuthUser>('/api/login', { method: 'POST', body: JSON.stringify(body) }),
+  logout: () => request<void>('/api/logout', { method: 'POST' }),
+  me: () => request<{ username: string }>('/api/me'),
+
+  plans: () => request<Plan[]>('/api/plans'),
   createPlan: (body: Omit<Plan, 'id' | 'created_at' | 'updated_at'>) =>
     request<Plan>('/api/plans', { method: 'POST', body: JSON.stringify(body) }),
   updatePlan: (id: number, body: Omit<Plan, 'id' | 'created_at' | 'updated_at'>) =>
     request<Plan>(`/api/plans/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  deletePlan: (id: number, owner: string) =>
-    request<void>(`/api/plans/${id}${qs({ owner })}`, { method: 'DELETE' }),
+  deletePlan: (id: number) => request<void>(`/api/plans/${id}`, { method: 'DELETE' }),
 
   submissions: (status = 'approved', token = '') =>
     request<Submission[]>(`/api/submissions${qs({ status, token })}`),
@@ -216,8 +231,8 @@ export const api = {
   reviewSubmission: (id: number, action: 'approve' | 'reject', token: string) =>
     request<Submission>(`/api/submissions/${id}/review${qs({ action, token })}`, { method: 'POST' }),
 
-  favorites: (owner: string) => request<{ target_type: string; target_id: string }[]>(`/api/favorites${qs({ owner })}`),
-  toggleFavorite: (body: { owner: string; target_type: string; target_id: string }) =>
+  favorites: () => request<{ target_type: string; target_id: string }[]>('/api/favorites'),
+  toggleFavorite: (body: { target_type: string; target_id: string }) =>
     request<{ favorited: boolean }>('/api/favorites', { method: 'POST', body: JSON.stringify(body) }),
 }
 

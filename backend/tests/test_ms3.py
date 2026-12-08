@@ -30,8 +30,17 @@ def record(tid: str, title: str, cond: bool, actual: str):
     print(("PASS " if cond else "FAIL ") + f"{tid} {title} -> {actual}")
 
 
+async def login(username: str, password: str = "pass1234") -> str:
+    s, u = await call("POST", "/api/register", {"username": username, "password": password})
+    if s == 409:
+        s, u = await call("POST", "/api/login", {"username": username, "password": password})
+    assert s in (200, 201), (s, u)
+    return u["token"]
+
+
 async def main():
     on_startup()
+    ms3 = await login("ms3")
 
     # T9 學分上限：單學期超過 25 學分
     s, r = await call("POST", "/api/plans/check", {
@@ -68,20 +77,20 @@ async def main():
     record("T14", "投稿含不存在課號", s == 400, f"HTTP {s} {r['detail']}")
 
     # T15 缺少必要欄位 → 422（Pydantic 驗證）
-    s, r = await call("POST", "/api/plans", {"name": "沒有 owner"})
+    s, r = await call("POST", "/api/plans", {"path_id": "analog-ic"}, token=ms3)
     record("T15", "缺少必要欄位", s == 422, f"HTTP {s} {r['detail'][0]['loc'] if s == 422 else r}")
 
     # T16 計畫 CRUD：新增 → 更新 → 讀取 → 刪除，並直接查 SQLite 驗證
-    s, p = await call("POST", "/api/plans", {"owner": "ms3", "name": "原計畫", "path_id": "analog-ic",
+    s, p = await call("POST", "/api/plans", {"name": "原計畫", "path_id": "analog-ic",
                                              "completed_course_ids": ["calc1"],
-                                             "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1"]}]})
+                                             "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1"]}]}, token=ms3)
     pid = p["id"]
-    s2, p2 = await call("PUT", f"/api/plans/{pid}", {"owner": "ms3", "name": "改名後", "path_id": "analog-ic",
+    s2, p2 = await call("PUT", f"/api/plans/{pid}", {"name": "改名後", "path_id": "analog-ic",
                                                      "completed_course_ids": ["calc1"],
-                                                     "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1", "em1"]}]})
+                                                     "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1", "em1"]}]}, token=ms3)
     con = sqlite3.connect(TEST_DB)
     row = con.execute("SELECT id, owner, name, semesters FROM plans WHERE id=?", (pid,)).fetchone()
-    s3, _ = await call("DELETE", f"/api/plans/{pid}?owner=ms3")
+    s3, _ = await call("DELETE", f"/api/plans/{pid}", token=ms3)
     gone = con.execute("SELECT COUNT(*) FROM plans WHERE id=?", (pid,)).fetchone()[0]
     con.close()
     record("T16", "計畫新增 / 更新 / 刪除與資料庫驗證",
@@ -89,12 +98,14 @@ async def main():
            f"POST {s} id={pid}；PUT {s2}；SQLite 列：{row}；DELETE {s3}；刪除後列數 {gone}")
 
     # T17 以別人的暱稱更新 / 刪除 → 404
-    s, p = await call("POST", "/api/plans", {"owner": "alice", "name": "alice 的計畫",
-                                             "semesters": [{"label": "大二上", "term": "上", "course_ids": []}]})
-    s2, r2 = await call("PUT", f"/api/plans/{p['id']}", {"owner": "bob", "name": "劫持",
-                                                         "semesters": [{"label": "大二上", "term": "上", "course_ids": []}]})
-    s3, _ = await call("DELETE", f"/api/plans/{p['id']}?owner=bob")
-    record("T17", "非擁有者更新 / 刪除計畫", s2 == 404 and s3 == 404, f"PUT {s2}、DELETE {s3}")
+    alice, bob = await login("alice"), await login("bob")
+    s, p = await call("POST", "/api/plans", {"name": "alice 的計畫",
+                                             "semesters": [{"label": "大二上", "term": "上", "course_ids": []}]}, token=alice)
+    s2, r2 = await call("PUT", f"/api/plans/{p['id']}", {"name": "劫持",
+                                                         "semesters": [{"label": "大二上", "term": "上", "course_ids": []}]}, token=bob)
+    s3, _ = await call("DELETE", f"/api/plans/{p['id']}", token=bob)
+    s4, _ = await call("DELETE", f"/api/plans/{p['id']}")
+    record("T17", "非擁有者 / 未登入更新、刪除計畫", s2 == 404 and s3 == 404 and s4 == 401, f"PUT {s2}、DELETE {s3}、未登入 DELETE {s4}")
 
     # T18 重複修課警告：已修的課再排入
     s, r = await call("POST", "/api/plans/check", {
@@ -117,9 +128,9 @@ async def main():
     record("T20", "空白目標查詢", s == 200 and len(r) == 5, f"HTTP {s}，{len(r)} 條路徑")
 
     # T21 收藏切換：加入 → 再按一次取消
-    s1, r1 = await call("POST", "/api/favorites", {"owner": "ms3", "target_type": "path", "target_id": "analog-ic"})
-    s2, r2 = await call("POST", "/api/favorites", {"owner": "ms3", "target_type": "path", "target_id": "analog-ic"})
-    s3, r3 = await call("GET", "/api/favorites?owner=ms3")
+    s1, r1 = await call("POST", "/api/favorites", {"target_type": "path", "target_id": "analog-ic"}, token=ms3)
+    s2, r2 = await call("POST", "/api/favorites", {"target_type": "path", "target_id": "analog-ic"}, token=ms3)
+    s3, r3 = await call("GET", "/api/favorites", token=ms3)
     record("T21", "收藏切換", s1 == 200 and s2 == 200 and s3 == 200 and len(r3) == 0,
            f"第一次 {r1}；第二次 {r2}；最後收藏數 {len(r3)}")
 
@@ -134,6 +145,48 @@ async def main():
     # T23 審核 action 非法 → 400
     s, r = await call("POST", f"/api/submissions/{sid}/review?action=delete&token=ntu-admin")
     record("T23", "非法審核動作", s == 400, f"HTTP {s} {r['detail']}")
+
+    # ---------- 第二階段新增（登入、資料擴充、計分、年級推算） ----------
+    # T24 登入：錯誤密碼 401、重複註冊 409、token 可取得 /api/me
+    s1, r1 = await call("POST", "/api/login", {"username": "ms3", "password": "wrong-pw"})
+    s2, r2 = await call("POST", "/api/register", {"username": "ms3", "password": "pass1234"})
+    s3, r3 = await call("GET", "/api/me", token=ms3)
+    s4, r4 = await call("GET", "/api/me", token="not-a-token")
+    record("T24", "登入驗證：錯誤密碼 / 重複註冊 / token 檢查",
+           s1 == 401 and s2 == 409 and s3 == 200 and r3["username"] == "ms3" and s4 == 401,
+           f"錯誤密碼 {s1}；重複註冊 {s2}；/me {s3} {r3}；假 token {s4}")
+
+    # T25 密碼不以明文儲存；登出後 token 失效
+    con = sqlite3.connect(TEST_DB)
+    row = con.execute("SELECT password_hash FROM users WHERE username='ms3'").fetchone()
+    con.close()
+    s5, _ = await call("POST", "/api/logout", token=ms3)
+    s6, _ = await call("GET", "/api/me", token=ms3)
+    ms3 = await login("ms3")
+    record("T25", "密碼雜湊儲存與登出失效", row and "pass1234" not in row[0] and "$" in row[0] and s5 == 204 and s6 == 401,
+           f"password_hash={row[0][:20]}…；登出 {s5}；登出後 /me {s6}")
+
+    # T26 課程資料 60 門，且每門都有來源與更新日期
+    s, cs = await call("GET", "/api/courses")
+    record("T26", "課程資料擴充至 60 門", s == 200 and len(cs) == 60 and all(c["source"] and c["updated_at"] for c in cs),
+           f"{len(cs)} 門，更新日期 {sorted({c['updated_at'] for c in cs})}")
+
+    # T27 短關鍵字「IC」：三條 IC 路徑都命中，但輸入「類比 IC」時類比路徑分數明顯領先
+    s1, r1 = await call("GET", "/api/paths?q=IC")
+    s2, r2 = await call("GET", "/api/paths?q=%E9%A1%9E%E6%AF%94%20IC")
+    lead = r2[0]["score"] - (r2[1]["score"] if len(r2) > 1 else 0)
+    record("T27", "關鍵字計分：短關鍵字不壟斷排名",
+           s1 == 200 and len(r1) == 3 and r2[0]["id"] == "analog-ic" and lead >= 5,
+           f"「IC」命中 {[x['id'] for x in r1]}；「類比 IC」第一名 {r2[0]['id']} 領先 {lead} 分")
+
+    # T28 自訂學期名稱（非「大X上」）仍能自動排課，年級以學分推估
+    s, r = await call("POST", "/api/plans/suggest", {
+        "path_id": "software-engineer", "start_label": "2027 春", "start_term": "下", "num_semesters": 2,
+        "completed_course_ids": ["calc1", "prog", "discrete", "calc2", "linalg", "dsa", "algo", "sysprog", "web", "prob"],
+    })
+    placed = [c for sem in r["semesters"] for c in sem["course_ids"]]
+    record("T28", "自訂學期名稱的自動排課", s == 200 and placed and r["semesters"][0]["label"] == "2027 春",
+           " | ".join(f"{x['label']}:{x['course_ids']}" for x in r["semesters"]))
 
     passed = sum(1 for x in RESULTS if x[2])
     print(f"\n{passed}/{len(RESULTS)} PASS")

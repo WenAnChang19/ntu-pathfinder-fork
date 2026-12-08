@@ -6,7 +6,7 @@ import { useStore } from '../store'
 
 export default function Planner() {
   const store = useStore()
-  const { state, set, toggleCompleted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, replace, notify } = store
+  const { state, set, toggleCompleted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, replace, notify, loggedIn } = store
   const [courses, setCourses] = useState<Course[] | null>(null)
   const [paths, setPaths] = useState<PathSummary[]>([])
   const [error, setError] = useState('')
@@ -33,10 +33,10 @@ export default function Planner() {
   }, [state.pathId])
 
   const loadPlans = () => {
-    if (!state.owner) return setPlans([])
-    api.plans(state.owner).then(setPlans).catch(() => {})
+    if (!loggedIn) return setPlans([])
+    api.plans().then(setPlans).catch(() => setPlans([]))
   }
-  useEffect(loadPlans, [state.owner])
+  useEffect(loadPlans, [loggedIn, state.owner])
 
   // 任何變更都重新檢查（去抖動）
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function Planner() {
   const completedCredits = state.completed.reduce((a, c) => a + (byId.get(c)?.credits ?? 0), 0)
 
   const savePlan = async () => {
-    if (!state.owner) return notify('請先在右上角輸入暱稱，才能儲存到伺服器')
+    if (!loggedIn) return notify('請先在右上角登入，才能儲存到伺服器')
     setSaving(true)
     const body = {
       owner: state.owner, name: state.planName, path_id: state.pathId,
@@ -110,7 +110,7 @@ export default function Planner() {
   const deletePlan = async (p: Plan) => {
     if (!window.confirm(`確定刪除「${p.name}」？`)) return
     try {
-      await api.deletePlan(p.id, state.owner)
+      await api.deletePlan(p.id)
       if (state.planId === p.id) set({ planId: null })
       loadPlans()
       notify('已刪除')
@@ -264,7 +264,9 @@ export default function Planner() {
                   {state.semesters.map((s, i) => <option key={i} value={i}>{s.label}</option>)}
                 </select>
               </div>
-              <Timetable courses={viewSemester.course_ids.map((c) => byId.get(c)).filter((c): c is Course => !!c)} />
+              <div className="timetable-wrap">
+                <Timetable courses={viewSemester.course_ids.map((c) => byId.get(c)).filter((c): c is Course => !!c)} />
+              </div>
               <div className="tiny muted mt">「專題研究」等時間另訂的課程不會顯示在課表中。紅色代表衝堂。</div>
             </div>
           )}
@@ -281,8 +283,8 @@ export default function Planner() {
               <button className="btn primary" onClick={savePlan} disabled={saving}>{state.planId ? '更新到伺服器' : '儲存到伺服器'}</button>
               <button className="btn" onClick={newPlan}>新計畫</button>
             </div>
-            <div className="tiny muted mt">目前規劃會自動保存在這台瀏覽器；儲存到伺服器後可在其他裝置以相同暱稱載入。</div>
-            {state.owner && plans.length > 0 && (
+            <div className="tiny muted mt">目前規劃會自動保存在這台瀏覽器；登入後儲存到伺服器，即可在其他裝置登入同一帳號載入。</div>
+            {loggedIn && plans.length > 0 && (
               <div className="mt">
                 <b className="small">「{state.owner}」的計畫</b>
                 {plans.map((p) => (

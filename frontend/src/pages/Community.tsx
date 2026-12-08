@@ -5,7 +5,7 @@ import { ErrorBox, Loading } from '../components/shared'
 import { useStore } from '../store'
 
 export default function Community() {
-  const { state, notify } = useStore()
+  const { state, notify, loggedIn } = useStore()
   const [subs, setSubs] = useState<Submission[] | null>(null)
   const [courses, setCourses] = useState<Course[]>([])
   const [error, setError] = useState('')
@@ -21,9 +21,9 @@ export default function Community() {
     api.courses().then(setCourses).catch(() => {})
   }, [])
   useEffect(() => {
-    if (!state.owner) return setFavs(new Set())
-    api.favorites(state.owner).then((f) => setFavs(new Set(f.filter((x) => x.target_type === 'submission').map((x) => x.target_id)))).catch(() => {})
-  }, [state.owner])
+    if (!loggedIn) return setFavs(new Set())
+    api.favorites().then((f) => setFavs(new Set(f.filter((x) => x.target_type === 'submission').map((x) => x.target_id)))).catch(() => {})
+  }, [loggedIn, state.owner])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -50,9 +50,9 @@ export default function Community() {
   }
 
   const fav = async (s: Submission) => {
-    if (!state.owner) return notify('請先在右上角輸入暱稱')
+    if (!loggedIn) return notify('請先在右上角登入')
     try {
-      const r = await api.toggleFavorite({ owner: state.owner, target_type: 'submission', target_id: String(s.id) })
+      const r = await api.toggleFavorite({ target_type: 'submission', target_id: String(s.id) })
       setFavs((cur) => { const n = new Set(cur); if (r.favorited) n.add(String(s.id)); else n.delete(String(s.id)); return n })
     } catch (err) {
       notify(`收藏失敗：${(err as Error).message}`)

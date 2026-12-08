@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { api, type Meta } from './api'
 import { useStore } from './store'
 
 export default function App() {
-  const { state, set, toast } = useStore()
+  const { toast } = useStore()
   const [meta, setMeta] = useState<Meta | null>(null)
-  const [name, setName] = useState(state.owner)
 
   useEffect(() => {
     api.meta().then(setMeta).catch(() => setMeta(null))
@@ -25,17 +24,7 @@ export default function App() {
             <NavLink to="/planner">我的規劃</NavLink>
             <NavLink to="/community">路徑投稿</NavLink>
           </nav>
-          <div className="nav-user">
-            <span className="tiny">使用者</span>
-            <input
-              aria-label="使用者暱稱"
-              placeholder="輸入暱稱以儲存"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => set({ owner: name.trim() })}
-              onKeyDown={(e) => e.key === 'Enter' && set({ owner: name.trim() })}
-            />
-          </div>
+          <AuthBox />
         </div>
       </header>
       <main className="page">
@@ -53,5 +42,66 @@ export default function App() {
       </footer>
       {toast && <div className="toast">{toast}</div>}
     </>
+  )
+}
+
+/** 右上角登入區：未登入顯示「登入」按鈕並展開帳密表單；已登入顯示使用者名稱與登出。 */
+function AuthBox() {
+  const { state, loggedIn, login, logout, notify } = useStore()
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setErr('')
+    try {
+      await login(username.trim(), password, mode)
+      setOpen(false)
+      setPassword('')
+      notify(mode === 'register' ? `已註冊並登入「${username.trim()}」` : `歡迎回來，${username.trim()}`)
+    } catch (e2) {
+      setErr((e2 as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loggedIn && state.owner) {
+    return (
+      <div className="nav-user">
+        <span className="small"><span className="tiny muted">已登入</span> <b>{state.owner}</b></span>
+        <button className="btn sm" onClick={() => logout().then(() => notify('已登出'))}>登出</button>
+      </div>
+    )
+  }
+  return (
+    <div className="nav-user">
+      <button className="btn sm primary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>登入 / 註冊</button>
+      {open && (
+        <form className="auth-pop card" onSubmit={submit}>
+          <div className="row" style={{ gap: '.25rem' }}>
+            <button type="button" className={`btn sm ${mode === 'login' ? 'primary' : 'ghost'}`} onClick={() => setMode('login')}>登入</button>
+            <button type="button" className={`btn sm ${mode === 'register' ? 'primary' : 'ghost'}`} onClick={() => setMode('register')}>註冊</button>
+          </div>
+          <label className="field">使用者名稱
+            <input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} placeholder="2~32 字，中英數字" required />
+          </label>
+          <label className="field">密碼
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少 4 碼" required minLength={4} />
+          </label>
+          {err && <div className="alert error" style={{ padding: '.3rem .5rem', fontSize: '.8rem' }}>{err}</div>}
+          <div className="row between">
+            <button type="submit" className="btn primary sm" disabled={busy}>{mode === 'register' ? '建立帳號' : '登入'}</button>
+            <button type="button" className="btn sm ghost" onClick={() => setOpen(false)}>取消</button>
+          </div>
+          <div className="tiny muted">登入後才能把學習計畫、收藏存到伺服器並在其他裝置載入。</div>
+        </form>
+      )}
+    </div>
   )
 }

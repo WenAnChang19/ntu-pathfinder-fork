@@ -114,3 +114,16 @@ class Favorite(Base):
     target_type: Mapped[str] = mapped_column(String(16))  # path / submission
     target_id: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class User(Base):
+    """簡易帳號：使用者名稱 + PBKDF2 雜湊密碼；登入後發放 token（存於資料庫）。"""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(256))
+    token: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

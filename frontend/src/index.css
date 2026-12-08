@@ -34,8 +34,10 @@ h3 { font-size: 1.1rem; }
 p { margin: 0 0 .75rem; }
 button, input, select, textarea { font: inherit; color: inherit; }
 input, select, textarea {
-  border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem;
+  background: #ffffff; color: #1b2130; color-scheme: light;
 }
+input::placeholder, textarea::placeholder { color: var(--muted); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
 textarea { width: 100%; min-height: 90px; resize: vertical; }
 
@@ -212,7 +214,6 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .review { border-top: 1px solid var(--border); padding: .6rem 0; font-size: .9rem; }
 .review .head { display: flex; gap: .6rem; align-items: center; color: var(--muted); font-size: .8rem; }
 .field { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--muted); }
-.field input, .field select, .field textarea { color: var(--text); }
 .kv { display: grid; grid-template-columns: 90px 1fr; gap: .3rem .6rem; font-size: .9rem; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
@@ -223,3 +224,51 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .check { display: flex; align-items: center; gap: .5rem; font-size: .9rem; cursor: pointer; padding: .3rem .4rem; border-radius: 6px; }
 .check:hover { background: var(--surface-2); }
 .scroll-list { max-height: 420px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: .3rem; }
+
+/* ---------- 登入視窗 ---------- */
+.nav-user { position: relative; }
+.auth-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 280px; display: flex; flex-direction: column; gap: .6rem;
+  z-index: 30; box-shadow: 0 8px 28px rgba(20, 30, 60, .18);
+}
+.auth-pop .field input { width: 100%; }
+
+/* ---------- 手機版（≤ 640px） ---------- */
+@media (max-width: 640px) {
+  .nav-inner { height: auto; min-height: 52px; flex-wrap: wrap; gap: .4rem .75rem; padding: .4rem 12px; }
+  .brand { font-size: 1.05rem; }
+  .nav-user { margin-left: auto; }
+  .nav-links { order: 3; flex-basis: 100%; gap: .1rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { padding: .35rem .55rem; font-size: .9rem; }
+  .auth-pop { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; }
+  .page { padding: 1rem 12px 3rem; }
+  h1 { font-size: 1.45rem; }
+  .card { padding: .85rem .9rem; }
+  .btn, button.btn { min-height: 40px; }  /* 手指可點的高度 */
+  input, select, textarea { font-size: 16px; }  /* 避免 iOS 聚焦時自動放大 */
+
+  /* 排課頁：總覽卡改兩欄、學期欄位單欄、側欄移到下方 */
+  .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-layout { grid-template-columns: 1fr; }
+  .detail-layout aside { order: 2; }
+  .semester-col h4 { flex-wrap: wrap; gap: .3rem; }
+  .semester-col .item { flex-wrap: wrap; }
+  .semester-col .item button, .semester-col h4 .btn { min-width: 36px; min-height: 36px; }
+  .semester-col .add-row select { font-size: 16px; }
+
+  /* 週課表：可橫向捲動，節次欄縮窄 */
+  .timetable-wrap { overflow-x: auto; margin: 0 -4px; }
+  .timetable { min-width: 420px; font-size: .7rem; }
+  .timetable th:first-child { width: 42px !important; }
+  .timetable .time { display: none; }
+  .scroll-list { max-height: 260px; }
+}
+
+/* grid 子元素預設 min-width:auto，內容過寬會把欄位撐出畫面；統一允許收縮 */
+.detail-layout > *, .stack, .semester-col, .card { min-width: 0; }
+@media (max-width: 640px) {
+  .semester-col h4 > span { flex-wrap: wrap; min-width: 0; }
+  .semester-col h4 input[aria-label='學期名稱'] { width: 64px !important; }
+  .semester-col h4 .btn.sm.ghost { min-width: 32px; min-height: 32px; padding: 0 .3rem; }
+}

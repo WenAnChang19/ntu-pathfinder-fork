@@ -22,7 +22,7 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{TEST_DB.as_posix()}")
 from app.main import app, on_startup  # noqa: E402
 
 
-async def call(method: str, path: str, body: dict | None = None) -> tuple[int, object]:
+async def call(method: str, path: str, body: dict | None = None, token: str | None = None) -> tuple[int, object]:
     raw = json.dumps(body).encode() if body is not None else b""
     if "?" in path:
         p, q = path.split("?", 1)
@@ -31,7 +31,8 @@ async def call(method: str, path: str, body: dict | None = None) -> tuple[int, o
     scope = {
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method,
         "scheme": "http", "path": p, "raw_path": p.encode(), "query_string": q.encode(),
-        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())],
+        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())]
+        + ([(b"x-token", token.encode())] if token else []),
         "client": ("test", 0), "server": ("test", 80),
     }
     sent = False
@@ -98,11 +99,18 @@ async def main():
     s, r = await call("GET", "/api/paths/analog-ic/compare/digital-ic")
     check(s == 200 and r["common"], f"路徑比較：共同 {len(r['common'])}、僅類比 {len(r['only_a'])}、僅數位 {len(r['only_b'])}")
 
-    s, r = await call("POST", "/api/plans", {"owner": "tester", "name": "我的計畫",
-                                            "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1"]}]})
-    check(s == 201, f"儲存計畫 id={r['id']}")
-    s, r = await call("GET", "/api/plans?owner=tester")
+    s, u = await call("POST", "/api/register", {"username": "tester", "password": "pass1234"})
+    check(s == 201 and u["token"], f"註冊帳號 {u['username']}")
+    s, u = await call("POST", "/api/login", {"username": "tester", "password": "pass1234"})
+    check(s == 200 and u["token"], "登入取得 token")
+    tok = u["token"]
+    s, r = await call("POST", "/api/plans", {"name": "我的計畫",
+                                            "semesters": [{"label": "大二上", "term": "上", "course_ids": ["elec1"]}]}, token=tok)
+    check(s == 201 and r["owner"] == "tester", f"儲存計畫 id={r['id']}")
+    s, r = await call("GET", "/api/plans", token=tok)
     check(s == 200 and len(r) == 1, "讀取計畫")
+    s, _ = await call("GET", "/api/plans")
+    check(s == 401, "未登入讀取計畫 → 401")
 
     s, subs = await call("GET", "/api/submissions")
     check(s == 200 and all(x["status"] == "approved" for x in subs), f"公開投稿 {len(subs)} 篇")

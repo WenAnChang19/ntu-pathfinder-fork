@@ -7,11 +7,17 @@ API 文件：http://localhost:8000/docs
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import secrets
 from datetime import datetime
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -261,6 +267,67 @@ def compare_paths(path_id: str, other_id: str, db: Session = Depends(get_db)):
 
 
 # ---------------------------------------------------------------- 排課
+
+# ---------------------------------------------------------------- 帳號與登入
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(8)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000).hex()
+    return f"{salt}${digest}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    salt, _ = stored.split("$", 1)
+    return secrets.compare_digest(hash_password(password, salt), stored)
+
+
+def current_user(x_token: str | None = Header(default=None), db: Session = Depends(get_db)) -> models.User:
+    """需要登入的端點用：以 X-Token 標頭找出使用者，找不到回 401。"""
+    if not x_token:
+        raise HTTPException(401, "請先登入")
+    u = db.scalar(select(models.User).where(models.User.token == x_token))
+    if not u:
+        raise HTTPException(401, "登入已失效，請重新登入")
+    return u
+
+
+def user_dict(u: models.User) -> dict:
+    return {"username": u.username, "token": u.token}
+
+
+@app.post("/api/register", status_code=201)
+def register(body: schemas.AuthIn, db: Session = Depends(get_db)):
+    if db.scalar(select(models.User).where(models.User.username == body.username)):
+        raise HTTPException(409, "使用者名稱已被使用")
+    u = models.User(username=body.username, password_hash=hash_password(body.password),
+                    token=secrets.token_hex(24), last_login_at=datetime.now())
+    db.add(u)
+    db.commit()
+    db.refresh(u)
+    return user_dict(u)
+
+
+@app.post("/api/login")
+def login(body: schemas.AuthIn, db: Session = Depends(get_db)):
+    u = db.scalar(select(models.User).where(models.User.username == body.username))
+    if not u or not verify_password(body.password, u.password_hash):
+        raise HTTPException(401, "帳號或密碼錯誤")
+    u.token = secrets.token_hex(24)
+    u.last_login_at = datetime.now()
+    db.commit()
+    return user_dict(u)
+
+
+@app.get("/api/me")
+def me(user: models.User = Depends(current_user)):
+    return {"username": user.username}
+
+
+@app.post("/api/logout", status_code=204)
+def logout(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    user.token = None
+    db.commit()
+
+
 @app.post("/api/plans/check")
 def check_plan(body: schemas.PlanCheckIn, db: Session = Depends(get_db)):
     return services.check_plan(all_courses(db), body.completed_course_ids,
@@ -277,15 +344,16 @@ def suggest(body: schemas.SuggestIn, db: Session = Depends(get_db)):
 
 
 @app.get("/api/plans")
-def list_plans(owner: str = Query(min_length=1), db: Session = Depends(get_db)):
-    rows = db.scalars(select(models.Plan).where(models.Plan.owner == owner)
+def list_plans(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(models.Plan).where(models.Plan.owner == user.username)
                       .order_by(models.Plan.updated_at.desc())).all()
     return [plan_dict(p) for p in rows]
 
 
 @app.post("/api/plans", status_code=201)
-def create_plan(body: schemas.PlanIn, db: Session = Depends(get_db)):
+def create_plan(body: schemas.PlanIn, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     p = models.Plan(**body.model_dump())
+    p.owner = user.username
     p.semesters = [s.model_dump() for s in body.semesters]
     db.add(p)
     db.commit()
@@ -294,12 +362,14 @@ def create_plan(body: schemas.PlanIn, db: Session = Depends(get_db)):
 
 
 @app.put("/api/plans/{plan_id}")
-def update_plan(plan_id: int, body: schemas.PlanIn, db: Session = Depends(get_db)):
+def update_plan(plan_id: int, body: schemas.PlanIn, user: models.User = Depends(current_user),
+                db: Session = Depends(get_db)):
     p = db.get(models.Plan, plan_id)
-    if not p or p.owner != body.owner:
+    if not p or p.owner != user.username:
         raise HTTPException(404, "找不到計畫")
     for k, v in body.model_dump().items():
-        setattr(p, k, v)
+        if k != "owner":
+            setattr(p, k, v)
     p.semesters = [s.model_dump() for s in body.semesters]
     p.updated_at = datetime.now()
     db.commit()
@@ -308,9 +378,9 @@ def update_plan(plan_id: int, body: schemas.PlanIn, db: Session = Depends(get_db
 
 
 @app.delete("/api/plans/{plan_id}", status_code=204)
-def delete_plan(plan_id: int, owner: str, db: Session = Depends(get_db)):
+def delete_plan(plan_id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     p = db.get(models.Plan, plan_id)
-    if not p or p.owner != owner:
+    if not p or p.owner != user.username:
         raise HTTPException(404, "找不到計畫")
     db.delete(p)
     db.commit()
@@ -384,20 +454,36 @@ def review_submission(sid: int, action: str, token: str, db: Session = Depends(g
 
 # ---------------------------------------------------------------- 收藏
 @app.get("/api/favorites")
-def list_favorites(owner: str, db: Session = Depends(get_db)):
-    rows = db.scalars(select(models.Favorite).where(models.Favorite.owner == owner)).all()
+def list_favorites(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(models.Favorite).where(models.Favorite.owner == user.username)).all()
     return [{"target_type": f.target_type, "target_id": f.target_id} for f in rows]
 
 
 @app.post("/api/favorites")
-def toggle_favorite(body: schemas.FavoriteIn, db: Session = Depends(get_db)):
+def toggle_favorite(body: schemas.FavoriteIn, user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
     f = db.scalar(select(models.Favorite).where(
-        models.Favorite.owner == body.owner, models.Favorite.target_type == body.target_type,
+        models.Favorite.owner == user.username, models.Favorite.target_type == body.target_type,
         models.Favorite.target_id == body.target_id))
     if f:
         db.delete(f)
         db.commit()
         return {"favorited": False}
-    db.add(models.Favorite(**body.model_dump()))
+    db.add(models.Favorite(owner=user.username, target_type=body.target_type, target_id=body.target_id))
     db.commit()
     return {"favorited": True}
+
+
+# ---------------------------------------------------------------- 正式部署：同一個服務提供前端靜態檔
+# 執行 `npm run build` 後 frontend/dist 存在時，由 FastAPI 直接提供網頁（雲端只需部署一個服務）。
+# 開發時 dist 可能不存在或過舊，仍以 Vite (5173) 為主。
+FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"))
+if (FRONTEND_DIST / "index.html").exists() and os.getenv("SERVE_FRONTEND", "1") == "1":
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        candidate = FRONTEND_DIST / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_DIST / "index.html")

@@ -29,7 +29,7 @@ class SuggestIn(BaseModel):
 
 
 class PlanIn(BaseModel):
-    owner: str = Field(min_length=1, max_length=64)
+    owner: str = ""  # 由登入 token 決定，前端送的值會被忽略
     name: str = Field(min_length=1, max_length=128)
     path_id: str | None = None
     completed_course_ids: list[str] = Field(default_factory=list)
@@ -59,6 +59,11 @@ class CommentIn(BaseModel):
 
 
 class FavoriteIn(BaseModel):
-    owner: str
+    owner: str = ""  # 由登入 token 決定
     target_type: str
     target_id: str
+
+
+class AuthIn(BaseModel):
+    username: str = Field(min_length=2, max_length=32, pattern=r"^[\w一-鿿-]+$")
+    password: str = Field(min_length=4, max_length=128)

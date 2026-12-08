@@ -8,7 +8,7 @@ import { useStore } from '../store'
 export default function PathDetail() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { state, set, isCompleted, plannedIn, setSemesters, notify } = useStore()
+  const { state, set, isCompleted, plannedIn, setSemesters, notify, loggedIn } = useStore()
   const [path, setPath] = useState<PathDetailT | null>(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
@@ -30,12 +30,12 @@ export default function PathDetail() {
   useEffect(() => {
     let alive = true
     setFav(false)
-    if (!state.owner) return
-    api.favorites(state.owner)
+    if (!loggedIn) return
+    api.favorites()
       .then((f) => { if (alive) setFav(f.some((x) => x.target_type === 'path' && x.target_id === id)) })
       .catch(() => {})
     return () => { alive = false }
-  }, [state.owner, id])
+  }, [loggedIn, state.owner, id])
 
   const byId = useMemo(() => new Map(path?.courses.map((c) => [c.id, c]) ?? []), [path])
   const selectedCourse = selected ? byId.get(selected) : undefined
@@ -52,9 +52,9 @@ export default function PathDetail() {
   if (!path) return <Loading />
 
   const toggleFav = async () => {
-    if (!state.owner) return notify('請先在右上角輸入暱稱')
+    if (!loggedIn) return notify('請先在右上角登入')
     try {
-      const r = await api.toggleFavorite({ owner: state.owner, target_type: 'path', target_id: path.id })
+      const r = await api.toggleFavorite({ target_type: 'path', target_id: path.id })
       setFav(r.favorited)
       notify(r.favorited ? '已收藏此路徑' : '已取消收藏')
     } catch (e) {

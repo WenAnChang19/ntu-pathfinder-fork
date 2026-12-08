@@ -32,7 +32,23 @@ npm run dev
 
 或在專案根目錄執行 `powershell -ExecutionPolicy Bypass -File .\start.ps1` 一次開啟兩者（需先完成上面的安裝步驟）。
 
-後端測試：`cd backend; .\.venv\Scripts\python -m tests.test_api`
+後端測試：`cd backend; .\.venv\Scripts\python -m tests.test_api`、`python -m tests.test_ms3`（登入、CRUD、例外）、`python -m tests.check_data`（種子資料一致性）。
+
+## 雲端部署（Docker + PostgreSQL）
+
+根目錄的 `Dockerfile` 會先 `npm run build` 前端，再以 FastAPI 同時提供 API 與靜態網頁，一個服務即可上線：
+
+```bash
+docker build -t ntu-pathfinder .
+docker run -p 8000:8000 -e DATABASE_URL=postgresql://user:pw@host/pathfinder -e ADMIN_TOKEN=change-me ntu-pathfinder
+# 開啟 http://localhost:8000
+```
+
+`render.yaml` 是 Render 的 Blueprint：在 Render 選 New → Blueprint 指向此 repo，會自動建立 Web Service 與免費 PostgreSQL，並注入 `DATABASE_URL`。未設定 `DATABASE_URL` 時仍用 SQLite。
+
+## 帳號與登入
+
+`POST /api/register`、`POST /api/login` 回傳 `token`；儲存 / 載入 / 刪除計畫與收藏需在請求加上 `X-Token` 標頭，後端以 token 判斷擁有者（密碼以 PBKDF2 雜湊儲存）。前端把 token 存在 localStorage，右上角可登入、註冊、登出。
 
 ## 功能對照（文件 4.2 / 5.4）
 
@@ -43,12 +59,12 @@ npm run dev
 | 路徑比較 | `/compare?a=&b=` | 比較兩條路徑的共同課程與差異課程（例：數位 IC vs 類比 IC） |
 | 功能二 課程資訊整合 | `/courses`、`/courses/:id` | 課名、課號、學分、教師、時間、先修、預估負擔、學習資源、學生評價、修完可往哪走 |
 | 功能三 個人化排課 | `/planner` | 勾選已修課程、多學期規劃、週課表、即時檢查衝堂 / 學分上下限 / 先修條件 / 開課學期 / 課業負擔；「依路徑自動排課」產生建議 |
-| 儲存個人學習計畫 | `/planner` | 自動保存在瀏覽器，輸入暱稱後可儲存 / 載入 / 刪除伺服器上的多份計畫 |
+| 儲存個人學習計畫 | `/planner` | 自動保存在瀏覽器，登入後可儲存 / 載入 / 刪除伺服器上的多份計畫 |
 | 功能四 路徑投稿與評價 | `/community`、`/admin` | 投稿 → 管理員審核（預設密碼 `ntu-admin`）→ 公開；按讚、收藏、留言建議；課程頁可新增評價 |
 
 ## 目前資料範圍
 
-第一階段僅收錄電機、資工相關 37 門課程與 5 條職涯路徑（類比 IC、數位 IC、射頻 IC、軟體工程師、AI 工程師）。課號、授課教師與時段為團隊人工整理的示意資料，選課前請以[臺大課程網](https://course.ntu.edu.tw)為準。新增課程或路徑只需編輯 `backend/app/seed_data.py`，重新啟動後端即會更新。
+目前收錄電機、資工相關 60 門課程與 5 條職涯路徑（類比 IC、數位 IC、射頻 IC、軟體工程師、AI 工程師）。課號、授課教師與時段為團隊人工整理的示意資料，選課前請以[臺大課程網](https://course.ntu.edu.tw)為準。新增課程或路徑只需編輯 `backend/app/seed_data.py`，重新啟動後端即會更新。
 
 ## 主要 API
 
@@ -61,7 +77,8 @@ npm run dev
 | GET / POST | `/api/courses/{id}`、`/api/courses/{id}/reviews` | 課程詳情、新增評價 |
 | POST | `/api/plans/check` | 衝堂 / 學分 / 先修 / 負擔檢查 |
 | POST | `/api/plans/suggest` | 依路徑與已修課程自動排課 |
-| GET / POST / PUT / DELETE | `/api/plans` | 儲存個人計畫 |
+| POST | `/api/register`、`/api/login` | 註冊 / 登入，回傳 token |
+| GET / POST / PUT / DELETE | `/api/plans`（需 X-Token） | 儲存個人計畫 |
 | GET / POST | `/api/submissions`、`/{id}/like`、`/{id}/comments`、`/{id}/review` | 投稿、按讚、留言、審核 |
 | GET / POST | `/api/favorites` | 收藏 |
 

@@ -1,6 +1,6 @@
 /** 全站狀態：使用者名稱、已修課程、學期規劃。存在 localStorage，並可同步到後端儲存。 */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Semester } from './api'
+import { api, getToken, setToken, type Semester } from './api'
 
 export type PlannerSettings = { min_credits: number; max_credits: number; workload_limit: number }
 
@@ -53,6 +53,9 @@ type Store = {
   plannedIn: (courseId: string) => number
   toast: string | null
   notify: (msg: string) => void
+  loggedIn: boolean
+  login: (username: string, password: string, mode: 'login' | 'register') => Promise<void>
+  logout: () => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -119,6 +122,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setSemesters = useCallback((semesters: Semester[]) => setState((s) => ({ ...s, semesters })), [])
 
+  // 登入狀態：token 存在 localStorage；啟動時向後端確認仍有效
+  const [loggedIn, setLoggedIn] = useState<boolean>(() => !!getToken())
+  useEffect(() => {
+    if (!getToken()) return
+    api.me()
+      .then((u) => { setLoggedIn(true); setState((s) => (s.owner === u.username ? s : { ...s, owner: u.username })) })
+      .catch(() => { setToken(''); setLoggedIn(false); setState((s) => ({ ...s, owner: '' })) })
+  }, [])
+
+  const login = useCallback(async (username: string, password: string, mode: 'login' | 'register') => {
+    const u = mode === 'register' ? await api.register({ username, password }) : await api.login({ username, password })
+    setToken(u.token)
+    setLoggedIn(true)
+    setState((s) => ({ ...s, owner: u.username, planId: s.owner === u.username ? s.planId : null }))
+  }, [])
+
+  const logout = useCallback(async () => {
+    try { await api.logout() } catch { /* token 可能已失效 */ }
+    setToken('')
+    setLoggedIn(false)
+    setState((s) => ({ ...s, owner: '', planId: null }))
+  }, [])
+
   const value = useMemo<Store>(
     () => ({
       state,
@@ -134,8 +160,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       plannedIn: (id) => state.semesters.findIndex((s) => s.course_ids.includes(id)),
       toast,
       notify,
+      loggedIn,
+      login,
+      logout,
     }),
-    [state, set, replace, toggleCompleted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, toast, notify],
+    [state, set, replace, toggleCompleted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, toast, notify, loggedIn, login, logout],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
