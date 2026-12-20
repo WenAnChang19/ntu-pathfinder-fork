@@ -272,3 +272,21 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
   .semester-col h4 input[aria-label='學期名稱'] { width: 64px !important; }
   .semester-col h4 .btn.sm.ghost { min-width: 32px; min-height: 32px; padding: 0 .3rem; }
 }
+
+/* ---------- 按讚、同課號比較、討論串、多職涯共同點 ---------- */
+.like-btn.liked { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn.xs { padding: .1rem .45rem; font-size: .75rem; }
+.section-table td.best { background: var(--accent-soft); font-weight: 600; }
+.section-table .serial { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.grading-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: .25rem 0; min-width: 120px; }
+.grading-bar i { display: block; height: 100%; }
+.thread { border-top: 1px solid var(--border); padding: .6rem 0; }
+.thread .title { font-weight: 600; cursor: pointer; background: none; border: none; padding: 0; text-align: left; color: var(--text); font-size: .95rem; }
+.thread .title:hover { color: var(--primary); }
+.reply { margin: .4rem 0 0 1rem; padding: .4rem .6rem; border-left: 3px solid var(--border); background: var(--surface-2); border-radius: 0 6px 6px 0; }
+.toggle-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: .25rem .75rem; font-size: .85rem; cursor: pointer; }
+.toggle-chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.matrix td.hit { text-align: center; color: var(--primary); font-weight: 700; }
+.matrix td.miss { text-align: center; color: var(--border); }
+.matrix th.path-col { writing-mode: horizontal-tb; font-size: .75rem; max-width: 90px; }
+.table-wrap { overflow-x: auto; }

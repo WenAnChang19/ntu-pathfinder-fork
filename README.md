@@ -32,7 +32,7 @@ npm run dev
 
 或在專案根目錄執行 `powershell -ExecutionPolicy Bypass -File .\start.ps1` 一次開啟兩者（需先完成上面的安裝步驟）。
 
-後端測試：`cd backend; .\.venv\Scripts\python -m tests.test_api`、`python -m tests.test_ms3`（登入、CRUD、例外）、`python -m tests.check_data`（種子資料一致性）。
+後端測試：`cd backend; .\.venv\Scripts\python -m tests.test_api`、`python -m tests.test_ms3`（登入、CRUD、例外）、`python -m tests.check_data`（種子資料一致性）、`python -m tests.test_ms4`（同課號比對、討論串、按讚、職涯共同點）。
 
 ## 雲端部署（Docker + PostgreSQL）
 
@@ -61,6 +61,10 @@ docker run -p 8000:8000 -e DATABASE_URL=postgresql://user:pw@host/pathfinder -e 
 | 功能三 個人化排課 | `/planner` | 勾選已修課程、多學期規劃、週課表、即時檢查衝堂 / 學分上下限 / 先修條件 / 開課學期 / 課業負擔；「依路徑自動排課」產生建議 |
 | 儲存個人學習計畫 | `/planner` | 自動保存在瀏覽器，登入後可儲存 / 載入 / 刪除伺服器上的多份計畫 |
 | 功能四 路徑投稿與評價 | `/community`、`/admin` | 投稿 → 管理員審核（預設密碼 `ntu-admin`）→ 公開；按讚、收藏、留言建議；課程頁可新增評價 |
+| 同課號不同老師比對 | `/courses/:id` | 同一課號的各班（流水號）並排比較：教師、時段、評分方式與考試佔比、負擔、名額、各班學生評價，並標出「評價最高 / 負擔最輕 / 考試佔比最低」；評價可標註修的是哪位老師並依老師篩選 |
+| 課程討論串 | `/courses/:id` | 每門課都有討論區：分類（討論 / 問題 / 心得 / 資源 / 徵組員）、可針對特定老師發文、回覆、依最新或最多讚排序 |
+| 按讚 | 評價、討論串、回覆、投稿 | 按一次讚、再按一次收回；登入時以帳號、未登入時以瀏覽器識別碼計算，每人只算一次 |
+| 不同工作的共同點 | `/compare?ids=a,b,c` | 選 2 條以上職涯路徑：每條都需要的課、多數路徑共用的課（矩陣）、兩兩重疊率、名稱不同但課程重疊的共通能力、各路徑獨有的課；「全選」= 所有工作的共同基礎 |
 
 ## 目前資料範圍
 
@@ -78,6 +82,12 @@ docker run -p 8000:8000 -e DATABASE_URL=postgresql://user:pw@host/pathfinder -e 
 | POST | `/api/plans/check` | 衝堂 / 學分 / 先修 / 負擔檢查 |
 | POST | `/api/plans/suggest` | 依路徑與已修課程自動排課 |
 | POST | `/api/register`、`/api/login` | 註冊 / 登入，回傳 token |
+| GET | `/api/courses/{id}/sections` | 同課號各班（流水號）比較 |
+| GET | `/api/sections/{serial}` | 以流水號查班次與同課其他班 |
+| GET / POST | `/api/courses/{id}/threads` | 課程討論串列表（`sort=latest|popular`、`tag=`、`section=`）/ 發起討論 |
+| GET / POST | `/api/threads/{id}`、`/api/threads/{id}/replies` | 討論串內容 / 回覆 |
+| POST | `/api/likes` | 按讚切換（`target_type` = review / post / submission），需 `X-Token` 或 `X-Client-Id` |
+| GET | `/api/paths/common?ids=` | 多條職涯路徑的共同點（留空 = 全部） |
 | GET / POST / PUT / DELETE | `/api/plans`（需 X-Token） | 儲存個人計畫 |
 | GET / POST | `/api/submissions`、`/{id}/like`、`/{id}/comments`、`/{id}/review` | 投稿、按讚、留言、審核 |
 | GET / POST | `/api/favorites` | 收藏 |

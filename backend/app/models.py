@@ -1,7 +1,7 @@
 """SQLAlchemy 資料模型。"""
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -68,6 +68,7 @@ class Review(Base):
     workload: Mapped[int] = mapped_column(Integer, default=3)  # 1~5 課業負擔
     comment: Mapped[str] = mapped_column(Text, default="")
     semester: Mapped[str] = mapped_column(String(16), default="")
+    section_serial: Mapped[str | None] = mapped_column(String(16), nullable=True)  # 修的是哪個流水號（哪位老師）
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
@@ -127,3 +128,53 @@ class User(Base):
     token: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class Section(Base):
+    """同一門課（同課號）的不同開課班次，以臺大課程網的「流水號」識別，通常是不同老師。"""
+
+    __tablename__ = "sections"
+
+    serial: Mapped[str] = mapped_column(String(16), primary_key=True)  # 流水號
+    course_id: Mapped[str] = mapped_column(String(32), index=True)
+    class_no: Mapped[str] = mapped_column(String(8), default="01")  # 班次
+    instructor: Mapped[str] = mapped_column(String(64), default="")
+    term: Mapped[str] = mapped_column(String(8), default="")  # 上 / 下
+    slots: Mapped[list] = mapped_column(JSON, default=list)
+    capacity: Mapped[int] = mapped_column(Integer, default=0)
+    language: Mapped[str] = mapped_column(String(16), default="中文")
+    grading: Mapped[list] = mapped_column(JSON, default=list)  # [{"item":"期中考","weight":30}]
+    teaching_style: Mapped[str] = mapped_column(Text, default="")
+    workload: Mapped[int] = mapped_column(Integer, default=3)  # 1~5（課程網 / 學長姐整理）
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[str] = mapped_column(String(16), default="")
+
+
+class Post(Base):
+    """課程討論串：parent_id 為空的是主題，其餘是回覆。"""
+
+    __tablename__ = "posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    course_id: Mapped[str] = mapped_column(String(32), index=True)
+    parent_id: Mapped[int | None] = mapped_column(Integer, index=True, nullable=True)
+    section_serial: Mapped[str | None] = mapped_column(String(16), nullable=True)  # 針對特定老師的班次（可空）
+    tag: Mapped[str] = mapped_column(String(16), default="討論")  # 問題 / 心得 / 資源 / 徵組員 / 討論
+    author: Mapped[str] = mapped_column(String(64), default="匿名")
+    title: Mapped[str] = mapped_column(String(128), default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Like(Base):
+    """按讚紀錄：每位使用者（登入帳號或瀏覽器識別碼）對同一目標只能讚一次，再按一次收回。"""
+
+    __tablename__ = "likes"
+    __table_args__ = (UniqueConstraint("owner", "target_type", "target_id", name="uq_like"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner: Mapped[str] = mapped_column(String(80), index=True)  # "user:<name>" 或 "anon:<client id>"
+    target_type: Mapped[str] = mapped_column(String(16), index=True)  # review / post / submission
+    target_id: Mapped[str] = mapped_column(String(32), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

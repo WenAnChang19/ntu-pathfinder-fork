@@ -502,6 +502,96 @@ SEED_REVIEWS = [
      "comment": "每週作業加期末專案，修完就能自己做出完整網站。"},
 ]
 
+# ---------------------------------------------------------------- 同課號不同老師（流水號）
+# 同一門課常由多位老師各開一班，每班有自己的流水號、時段、評分方式與風格。
+# 教師以「甲 / 乙 / 丙」代稱，流水號、時段與評分比例為示意，選課前請以臺大課程網為準。
+def grade(*pairs):
+    return [{"item": item, "weight": w} for item, w in pairs]
+
+
+def section(serial, course_id, class_no, instructor, term, slots, capacity, grading,
+            style="", workload=3, language="中文", note=""):
+    return {"serial": serial, "course_id": course_id, "class_no": class_no, "instructor": instructor,
+            "term": term, "slots": slots, "capacity": capacity, "language": language, "grading": grading,
+            "teaching_style": style, "workload": workload, "note": note, "updated_at": UPDATED}
+
+
+SECTIONS = [
+    section("21001", "calc1", "01", "數學系 甲老師", "上", [slot(2, 2, 3), slot(4, 2, 3)], 150,
+            grade(("作業", 20), ("小考", 20), ("期中考", 30), ("期末考", 30)),
+            "板書推導為主，觀念講得很細，每週小考。", 3),
+    section("21002", "calc1", "02", "數學系 乙老師", "上", [slot(1, 3, 4), slot(3, 3, 4)], 120,
+            grade(("作業", 30), ("期中考", 35), ("期末考", 35)),
+            "投影片 + 錄影，進度快，考題偏計算。", 2),
+    section("21003", "calc1", "03", "數學系 丙老師", "上", [slot(2, 6, 7), slot(5, 6, 7)], 80,
+            grade(("作業", 15), ("期中考", 40), ("期末考", 45)), "英文授課，證明較多。", 4, language="英文"),
+    section("31201", "circuit", "01", "電機系 甲老師", "上", [slot(2, 7, 8, 9)], 140,
+            grade(("作業", 20), ("期中考", 40), ("期末考", 40)), "傳統板書，例題多，考古題參考價值高。", 3),
+    section("31202", "circuit", "02", "電機系 乙老師", "下", [slot(4, 2, 3, 4)], 120,
+            grade(("作業", 30), ("小考", 10), ("期中考", 30), ("期末考", 30)),
+            "搭配 SPICE 模擬作業，偏實作直覺。", 3),
+    section("31203", "circuit", "03", "電機系 丙老師", "上", [slot(5, 2, 3, 4)], 100,
+            grade(("作業", 10), ("期中考", 45), ("期末考", 45)), "考試佔比高，題目難但調分大方。", 4),
+    section("32101", "elec1", "01", "電機系 甲老師", "上", [slot(1, 2, 3, 4)], 130,
+            grade(("作業", 20), ("期中考", 40), ("期末考", 40)), "依課本章節逐步推導，作業量大。", 4),
+    section("32102", "elec1", "02", "電機系 乙老師", "上", [slot(3, 7, 8, 9)], 110,
+            grade(("作業", 25), ("模擬專題", 15), ("期中考", 30), ("期末考", 30)),
+            "加入 HSPICE 模擬專題，適合想走 IC 設計的人。", 4),
+    section("32103", "elec1", "03", "電機系 丙老師", "上", [slot(4, 2, 3, 4)], 90,
+            grade(("作業", 30), ("期中考", 35), ("期末考", 35)), "講解清楚、節奏慢，作業較少。", 3),
+    section("31601", "linalg", "01", "電機系 甲老師", "下", [slot(3, 7, 8, 9)], 150,
+            grade(("作業", 20), ("期中考", 40), ("期末考", 40)), "影片公開，重視幾何直覺與應用。", 3),
+    section("31602", "linalg", "02", "電機系 乙老師", "下", [slot(2, 2, 3, 4)], 100,
+            grade(("作業", 30), ("期中考", 30), ("期末考", 40)), "證明導向，偏數學系風格。", 4),
+    section("41001", "prog", "01", "資工系 甲老師", "上", [slot(1, 7, 8, 9)], 160,
+            grade(("程式作業", 50), ("期中考", 20), ("期末專題", 30)), "C 語言，每週 online judge。", 3),
+    section("41002", "prog", "02", "資工系 乙老師", "上", [slot(3, 2, 3, 4)], 120,
+            grade(("程式作業", 40), ("上機考", 30), ("期末考", 30)), "C++，上機考兩次，作業較難。", 4),
+    section("41003", "prog", "03", "資工系 丙老師", "上", [slot(5, 7, 8, 9)], 90,
+            grade(("程式作業", 60), ("期末專題", 40)), "Python 入門，零基礎友善，無紙筆考試。", 2),
+    section("41201", "dsa", "01", "資工系 甲老師", "下", [slot(2, 7, 8, 9), slot(4, 7)], 150,
+            grade(("程式作業", 50), ("期中考", 25), ("期末考", 25)), "作業 online judge，題目量大。", 5),
+    section("41202", "dsa", "02", "資工系 乙老師", "下", [slot(1, 2, 3, 4), slot(3, 2)], 120,
+            grade(("程式作業", 40), ("期中考", 30), ("期末專題", 30)), "理論與實作各半，有期末團隊專題。", 4),
+    section("32301", "signal", "01", "電機系 甲老師", "上", [slot(3, 2, 3, 4)], 140,
+            grade(("作業", 20), ("期中考", 40), ("期末考", 40)), "嚴謹推導，考題偏理論。", 3),
+    section("32302", "signal", "02", "電機系 乙老師", "下", [slot(5, 2, 3, 4)], 110,
+            grade(("作業", 20), ("MATLAB 作業", 20), ("期中考", 30), ("期末考", 30)), "搭配 MATLAB 實作。", 3),
+    section("35101", "ml", "01", "電機系 甲老師", "下", [slot(5, 7, 8, 9)], 300,
+            grade(("作業", 80), ("期末專題", 20)), "影片公開、Kaggle 式作業，需要 GPU。", 4),
+    section("35102", "ml", "02", "資工系 乙老師", "下", [slot(2, 7, 8, 9)], 150,
+            grade(("作業", 40), ("期中考", 30), ("期末報告", 30)), "數學推導較多，有紙筆期中考。", 4),
+    section("31401", "logic", "01", "電機系 甲老師", "上", [slot(4, 7, 8, 9)], 140,
+            grade(("作業", 25), ("期中考", 35), ("期末考", 40)), "經典教法，循序漸進。", 3),
+    section("31402", "logic", "02", "電機系 乙老師", "下", [slot(1, 7, 8, 9)], 110,
+            grade(("作業", 20), ("Verilog 實作", 20), ("期中考", 30), ("期末考", 30)), "提早帶入 Verilog。", 3),
+]
+
+SEED_SECTION_REVIEWS = [
+    {"course_id": "elec1", "section_serial": "32102", "author": "電機系 B11", "rating": 5, "workload": 4,
+     "semester": "113-1", "comment": "乙老師的 HSPICE 專題很實用，之後修類比 IC 上手很快。"},
+    {"course_id": "elec1", "section_serial": "32103", "author": "電機系 B12", "rating": 4, "workload": 3,
+     "semester": "113-1", "comment": "丙老師講得很清楚，適合電路學基礎比較弱的人。"},
+    {"course_id": "prog", "section_serial": "41003", "author": "資工系 B13", "rating": 5, "workload": 2,
+     "semester": "114-1", "comment": "完全沒寫過程式也跟得上，但之後修資結要自己補 C。"},
+    {"course_id": "prog", "section_serial": "41002", "author": "資工系 B12", "rating": 4, "workload": 4,
+     "semester": "113-1", "comment": "上機考壓力大，但修完 C++ 很紮實。"},
+    {"course_id": "calc1", "section_serial": "21001", "author": "電機系 B13", "rating": 5, "workload": 3,
+     "semester": "114-1", "comment": "甲老師每週小考逼自己複習，期末輕鬆很多。"},
+    {"course_id": "calc1", "section_serial": "21002", "author": "資工系 B13", "rating": 3, "workload": 2,
+     "semester": "114-1", "comment": "進度很快，要自己看錄影補。"},
+]
+
+SEED_POSTS = [
+    {"course_id": "elec1", "tag": "問題", "author": "電機系 B13", "title": "電路學只修了一學期，電子學一跟得上嗎？",
+     "body": "想大二上直接修，等效電路還不太熟，有推薦先複習哪些章節嗎？",
+     "replies": [{"author": "電機系 B11", "body": "建議把戴維寧 / 諾頓與相量分析練熟，其他邊修邊補就可以。"}]},
+    {"course_id": "dsa", "tag": "資源", "author": "資工系 B12", "title": "整理了歷年作業的常見陷阱",
+     "body": "主要是記憶體管理跟 edge case，歡迎補充。", "replies": []},
+    {"course_id": "ml", "tag": "徵組員", "author": "電機系 B11", "title": "期末專題徵兩位組員（NLP 方向）",
+     "body": "預計做中文情緒分析，有 GPU 可用。", "replies": []},
+]
+
 SEED_SUBMISSIONS = [
     {"author": "電機系 B09", "title": "從電子學到類比 IC 實驗室的三年路線",
      "goal": "類比 IC 設計工程師", "status": "approved", "likes": 12,

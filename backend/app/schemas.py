@@ -43,6 +43,7 @@ class ReviewIn(BaseModel):
     workload: int = Field(ge=1, le=5)
     comment: str = ""
     semester: str = ""
+    section_serial: str | None = None  # 修的是哪個流水號（哪位老師），可不填
 
 
 class SubmissionIn(BaseModel):
@@ -67,3 +68,21 @@ class FavoriteIn(BaseModel):
 class AuthIn(BaseModel):
     username: str = Field(min_length=2, max_length=32, pattern=r"^[\w一-鿿-]+$")
     password: str = Field(min_length=4, max_length=128)
+
+
+class ThreadIn(BaseModel):
+    author: str = "匿名"
+    tag: str = "討論"
+    title: str = Field(min_length=1, max_length=128)
+    body: str = Field(default="", max_length=5000)
+    section_serial: str | None = None
+
+
+class ReplyIn(BaseModel):
+    author: str = "匿名"
+    body: str = Field(min_length=1, max_length=5000)
+
+
+class LikeIn(BaseModel):
+    target_type: str  # review / post / submission
+    target_id: str

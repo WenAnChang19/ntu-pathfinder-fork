@@ -22,7 +22,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{TEST_DB.as_posix()}")
 from app.main import app, on_startup  # noqa: E402
 
 
-async def call(method: str, path: str, body: dict | None = None, token: str | None = None) -> tuple[int, object]:
+async def call(method: str, path: str, body: dict | None = None, token: str | None = None,
+               client_id: str | None = None) -> tuple[int, object]:
     raw = json.dumps(body).encode() if body is not None else b""
     if "?" in path:
         p, q = path.split("?", 1)
@@ -32,7 +33,8 @@ async def call(method: str, path: str, body: dict | None = None, token: str | No
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method,
         "scheme": "http", "path": p, "raw_path": p.encode(), "query_string": q.encode(),
         "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())]
-        + ([(b"x-token", token.encode())] if token else []),
+        + ([(b"x-token", token.encode())] if token else [])
+        + ([(b"x-client-id", client_id.encode())] if client_id else []),
         "client": ("test", 0), "server": ("test", 80),
     }
     sent = False
@@ -118,8 +120,11 @@ async def main():
     check(s == 201 and r["status"] == "pending", "新投稿為待審核")
     s, r = await call("POST", f"/api/submissions/{r['id']}/review?action=approve&token=ntu-admin")
     check(s == 200 and r["status"] == "approved", "管理員審核通過")
-    s, r = await call("POST", f"/api/submissions/{r['id']}/like")
-    check(s == 200 and r["likes"] == 1, "按讚")
+    sid = r["id"]
+    s, r = await call("POST", f"/api/submissions/{sid}/like", client_id="test-browser-1")
+    check(s == 200 and r["likes"] == 1 and r["liked"], "按讚")
+    s, r = await call("POST", f"/api/submissions/{sid}/like", client_id="test-browser-1")
+    check(s == 200 and r["likes"] == 0 and not r["liked"], "同一人再按一次 → 收回讚")
     s, r = await call("POST", "/api/courses/elec1/reviews", {"author": "t", "rating": 5, "workload": 4, "comment": "讚"})
     check(s == 201, "新增課程評價")
     print("ALL PASS")

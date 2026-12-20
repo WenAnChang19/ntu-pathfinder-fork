@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Course, type Submission } from '../api'
-import { ErrorBox, Loading } from '../components/shared'
+import { ErrorBox, LikeButton, Loading } from '../components/shared'
 import { useStore } from '../store'
 
 export default function Community() {
@@ -37,15 +37,6 @@ export default function Community() {
       notify(`送出失敗：${(err as Error).message}`)
     } finally {
       setSending(false)
-    }
-  }
-
-  const like = async (s: Submission) => {
-    try {
-      const r = await api.likeSubmission(s.id)
-      setSubs((cur) => cur?.map((x) => (x.id === s.id ? { ...x, likes: r.likes } : x)) ?? null)
-    } catch (err) {
-      notify(`按讚失敗：${(err as Error).message}`)
     }
   }
 
@@ -94,7 +85,7 @@ export default function Community() {
                   <div className="tiny muted">{s.author} · {s.created_at.replace('T', ' ')}</div>
                 </div>
                 <div className="row" style={{ gap: '.3rem' }}>
-                  <button className="btn sm" onClick={() => like(s)}>👍 {s.likes}</button>
+                  <LikeButton type="submission" id={s.id} likes={s.likes} liked={!!s.liked} />
                   <button className="btn sm" onClick={() => fav(s)}>{favs.has(String(s.id)) ? '★ 已收藏' : '☆ 收藏'}</button>
                 </div>
               </div>
