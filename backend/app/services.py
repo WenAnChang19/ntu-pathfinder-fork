@@ -255,3 +255,74 @@ def _parse_label(label: str) -> tuple[int | None, str]:
             break
     term = "上" if "上" in (label or "") else "下"
     return year, term
+
+
+def common_ground(paths: list[dict], courses: dict[str, dict]) -> dict:
+    """找出多條職涯路徑的共同點。
+
+    - core：每一條路徑都包含的課程（真正的共同基礎）
+    - shared：至少兩條路徑包含的課程，依出現次數排序，附上出現在哪些路徑
+    - shared_skills：不同路徑中，課程有重疊的能力項目（例如「電路分析」與「電路與電子學」）
+    - overlap：兩兩路徑的共同課程數與重疊率（Jaccard）
+    """
+    def ids_of(p):
+        seen = []
+        for st in p["stages"]:
+            for cid in st["course_ids"]:
+                if cid in courses and cid not in seen:
+                    seen.append(cid)
+        return seen
+
+    sets = {p["id"]: ids_of(p) for p in paths}
+    titles = {p["id"]: p["title"] for p in paths}
+    order = [p["id"] for p in paths]
+
+    counts: dict[str, list[str]] = {}
+    for pid in order:
+        for cid in sets[pid]:
+            counts.setdefault(cid, []).append(pid)
+
+    def info(cid):
+        c = courses[cid]
+        return {"id": cid, "name": c["name"], "code": c["code"], "credits": c["credits"], "level": c["level"],
+                "workload": c["workload"], "suggested_year": c["suggested_year"], "department": c["department"],
+                "path_ids": counts[cid], "path_count": len(counts[cid])}
+
+    shared = sorted((cid for cid, ps in counts.items() if len(ps) >= 2),
+                    key=lambda cid: (-len(counts[cid]), courses[cid]["suggested_year"], courses[cid]["code"]))
+    core = [cid for cid in shared if len(counts[cid]) == len(order)]
+
+    shared_skills = []
+    for i, a in enumerate(paths):
+        for b in paths[i + 1:]:
+            for sa in a["skills"]:
+                for sb in b["skills"]:
+                    both = [c for c in sa["course_ids"] if c in sb["course_ids"] and c in courses]
+                    if both:
+                        shared_skills.append({
+                            "a": {"path_id": a["id"], "skill": sa["name"]},
+                            "b": {"path_id": b["id"], "skill": sb["name"]},
+                            "courses": [{"id": c, "name": courses[c]["name"]} for c in both],
+                        })
+    shared_skills.sort(key=lambda x: -len(x["courses"]))
+
+    overlap = []
+    for i, a in enumerate(order):
+        for b in order[i + 1:]:
+            sa, sb = set(sets[a]), set(sets[b])
+            inter = sa & sb
+            overlap.append({"a": a, "b": b, "common": len(inter),
+                            "common_credits": sum(courses[c]["credits"] for c in inter),
+                            "jaccard": round(len(inter) / len(sa | sb), 2) if sa | sb else 0})
+
+    core_credits = sum(courses[c]["credits"] for c in core)
+    return {
+        "paths": [{"id": pid, "title": titles[pid], "course_count": len(sets[pid]),
+                   "total_credits": sum(courses[c]["credits"] for c in sets[pid]),
+                   "unique": [info(c) for c in sets[pid] if len(counts[c]) == 1]} for pid in order],
+        "core": [info(c) for c in core],
+        "core_credits": core_credits,
+        "shared": [info(c) for c in shared],
+        "shared_skills": shared_skills[:30],
+        "overlap": overlap,
+    }

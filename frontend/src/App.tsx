@@ -20,6 +20,7 @@ export default function App() {
           </NavLink>
           <nav className="nav-links">
             <NavLink to="/" end>學習路徑</NavLink>
+            <NavLink to="/compare">職涯比較</NavLink>
             <NavLink to="/courses">課程查詢</NavLink>
             <NavLink to="/planner">我的規劃</NavLink>
             <NavLink to="/community">路徑投稿</NavLink>

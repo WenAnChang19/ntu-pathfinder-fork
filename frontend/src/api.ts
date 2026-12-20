@@ -27,6 +27,7 @@ export type Course = {
   review_count?: number
   avg_rating?: number | null
   avg_workload?: number | null
+  section_count?: number
 }
 
 export type Review = {
@@ -37,7 +38,10 @@ export type Review = {
   workload: number
   comment: string
   semester: string
+  section_serial: string | null
   created_at: string
+  likes: number
+  liked: boolean
 }
 
 export type CourseDetail = Course & {
@@ -45,6 +49,71 @@ export type CourseDetail = Course & {
   unlocks: { course_id: string; name: string; code: string; type: 'hard' | 'suggested' }[]
   in_paths: { path_id: string; title: string }[]
   reviews: Review[]
+  section_count: number
+  thread_count: number
+}
+
+/** 同課號的某一班（以臺大課程網「流水號」識別，通常是不同老師）。 */
+export type Section = {
+  serial: string | null
+  course_id: string
+  class_no: string
+  instructor: string
+  term: string
+  slots: Slot[]
+  slot_text: string
+  capacity: number
+  language: string
+  grading: { item: string; weight: number }[]
+  teaching_style: string
+  workload: number
+  note: string
+  updated_at: string
+  review_count: number
+  avg_rating: number | null
+  avg_workload: number | null
+  exam_weight: number
+}
+
+export type SectionCompare = {
+  course: { id: string; code: string; name: string; credits: number }
+  sections: Section[]
+  highlights: { label: string; serial: string | null; instructor: string; value: number }[]
+}
+
+export type Post = {
+  id: number
+  course_id: string
+  parent_id: number | null
+  section_serial: string | null
+  tag: string
+  author: string
+  title: string
+  body: string
+  created_at: string
+  last_activity_at: string
+  likes: number
+  liked: boolean
+}
+export type Thread = Post & { replies: Post[]; reply_count: number }
+export const POST_TAGS = ['討論', '問題', '心得', '資源', '徵組員']
+
+export type LikeTarget = 'review' | 'post' | 'submission'
+export type LikeResult = { target_type: LikeTarget; target_id: string; liked: boolean; likes: number }
+
+export type CommonCourse = CompareCourse & {
+  suggested_year: number
+  department: string
+  path_ids: string[]
+  path_count: number
+}
+export type CommonGround = {
+  paths: { id: string; title: string; course_count: number; total_credits: number; unique: CommonCourse[] }[]
+  core: CommonCourse[]
+  core_credits: number
+  shared: CommonCourse[]
+  shared_skills: { a: { path_id: string; skill: string }; b: { path_id: string; skill: string }; courses: { id: string; name: string }[] }[]
+  overlap: { a: string; b: string; common: number; common_credits: number; jaccard: number }[]
 }
 
 export type Skill = { name: string; description: string; course_ids: string[]; reason: string }
@@ -121,6 +190,7 @@ export type Submission = {
   courses?: { id: string; name: string; code: string }[]
   status: 'pending' | 'approved' | 'rejected'
   likes: number
+  liked?: boolean
   comments: { author: string; text: string; created_at: string }[]
   created_at: string
 }
@@ -150,12 +220,31 @@ export function setToken(token: string) {
   try { token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
 }
 
+/** 未登入時用來辨識「同一個瀏覽器」的匿名識別碼，讓按讚每人只算一次。 */
+const CLIENT_KEY = 'ntu-pathfinder-client'
+export function getClientId(): string {
+  try {
+    let id = localStorage.getItem(CLIENT_KEY)
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`)
+      localStorage.setItem(CLIENT_KEY, id)
+    }
+    return id
+  } catch {
+    return ''
+  }
+}
+
 export type AuthUser = { username: string; token: string }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getToken()
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Token': token } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'X-Token': token } : {}),
+      ...(getClientId() ? { 'X-Client-Id': getClientId() } : {}),
+    },
     ...init,
   })
   if (!res.ok) {
@@ -186,12 +275,23 @@ export const api = {
   courses: (params: { q?: string; department?: string; level?: string; term?: string } = {}) =>
     request<Course[]>(`/api/courses${qs(params)}`),
   course: (id: string) => request<CourseDetail>(`/api/courses/${id}`),
-  addReview: (id: string, body: Omit<Review, 'id' | 'course_id' | 'created_at'>) =>
+  addReview: (id: string, body: Omit<Review, 'id' | 'course_id' | 'created_at' | 'likes' | 'liked'>) =>
     request<Review>(`/api/courses/${id}/reviews`, { method: 'POST', body: JSON.stringify(body) }),
 
   paths: (q = '') => request<PathSummary[]>(`/api/paths${qs({ q })}`),
   path: (id: string) => request<PathDetail>(`/api/paths/${id}`),
   compare: (a: string, b: string) => request<Compare>(`/api/paths/${a}/compare/${b}`),
+  commonGround: (ids: string[]) => request<CommonGround>(`/api/paths/common${qs({ ids: ids.join(',') })}`),
+
+  sections: (courseId: string) => request<SectionCompare>(`/api/courses/${courseId}/sections`),
+  threads: (courseId: string, params: { sort?: string; tag?: string; section?: string } = {}) =>
+    request<Thread[]>(`/api/courses/${courseId}/threads${qs(params)}`),
+  createThread: (courseId: string, body: { author: string; tag: string; title: string; body: string; section_serial: string | null }) =>
+    request<Thread>(`/api/courses/${courseId}/threads`, { method: 'POST', body: JSON.stringify(body) }),
+  replyThread: (threadId: number, body: { author: string; body: string }) =>
+    request<Thread>(`/api/threads/${threadId}/replies`, { method: 'POST', body: JSON.stringify(body) }),
+  toggleLike: (target_type: LikeTarget, target_id: string | number) =>
+    request<LikeResult>('/api/likes', { method: 'POST', body: JSON.stringify({ target_type, target_id: String(target_id) }) }),
 
   checkPlan: (body: {
     completed_course_ids: string[]
@@ -225,7 +325,7 @@ export const api = {
     request<Submission[]>(`/api/submissions${qs({ status, token })}`),
   createSubmission: (body: { author: string; title: string; goal: string; description: string; course_ids: string[] }) =>
     request<Submission>('/api/submissions', { method: 'POST', body: JSON.stringify(body) }),
-  likeSubmission: (id: number) => request<{ id: number; likes: number }>(`/api/submissions/${id}/like`, { method: 'POST' }),
+  likeSubmission: (id: number) => request<{ id: number; likes: number; liked: boolean }>(`/api/submissions/${id}/like`, { method: 'POST' }),
   commentSubmission: (id: number, body: { author: string; text: string }) =>
     request<Submission>(`/api/submissions/${id}/comments`, { method: 'POST', body: JSON.stringify(body) }),
   reviewSubmission: (id: number, action: 'approve' | 'reject', token: string) =>

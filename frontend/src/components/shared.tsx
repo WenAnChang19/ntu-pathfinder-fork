@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { WORKLOAD_LABEL, type Course } from '../api'
+import { api, WORKLOAD_LABEL, type Course, type LikeResult, type LikeTarget } from '../api'
 import { useStore } from '../store'
 
 export const YEAR_CN = ['', '一', '二', '三', '四', '五', '六']
@@ -98,7 +98,10 @@ export function CourseCard({ course, children }: { course: Course; children?: Re
       <div className="meta">
         {course.code} · {course.department} · {course.credits} 學分 · {course.terms.join('/')}學期 · 建議大{YEAR_CN[course.suggested_year]}
       </div>
-      <div className="meta">{course.slot_text ?? ''}{course.instructor ? ` · ${course.instructor}` : ''}</div>
+      <div className="meta">
+        {course.slot_text ?? ''}{course.instructor ? ` · ${course.instructor}` : ''}
+        {(course.section_count ?? 1) > 1 && <> · <span className="tag primary">{course.section_count} 位老師開課</span></>}
+      </div>
       <div className="row between">
         <Workload value={course.workload} />
         <Stars value={course.avg_rating} />
@@ -117,4 +120,41 @@ export function Loading({ text = '載入中…' }: { text?: string }) {
 
 export function ErrorBox({ error }: { error: string }) {
   return <div className="alert error">{error}（請確認後端 API 已啟動於 http://localhost:8000）</div>
+}
+
+/** 按讚按鈕：按一次讚、再按一次收回。未登入時以瀏覽器識別碼計算，每人只算一次。 */
+export function LikeButton({ type, id, likes, liked, onChange, size = 'sm' }: {
+  type: LikeTarget
+  id: string | number
+  likes: number
+  liked: boolean
+  onChange?: (r: LikeResult) => void
+  size?: 'sm' | 'xs'
+}) {
+  const { notify } = useStore()
+  const [state, setState] = useState({ likes, liked })
+  const [busy, setBusy] = useState(false)
+  const [prev, setPrev] = useState({ likes, liked })
+  if (prev.likes !== likes || prev.liked !== liked) {
+    setPrev({ likes, liked })
+    setState({ likes, liked })
+  }
+  const click = async () => {
+    setBusy(true)
+    try {
+      const r = await api.toggleLike(type, id)
+      setState({ likes: r.likes, liked: r.liked })
+      onChange?.(r)
+    } catch (err) {
+      notify(`按讚失敗：${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button type="button" className={`btn ${size} like-btn${state.liked ? ' liked' : ''}`} onClick={click} disabled={busy}
+      aria-pressed={state.liked} title={state.liked ? '收回讚' : '按讚'}>
+      👍 {state.likes}
+    </button>
+  )
 }
