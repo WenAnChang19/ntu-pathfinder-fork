@@ -26,7 +26,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="compare" element={<Compare />} />
             <Route path="courses" element={<Courses />} />
             <Route path="courses/:id" element={<CourseDetail />} />
-            <Route path="planner" element={<Planner />} />
+            <Route path="planner/:tab?" element={<Planner />} />
             <Route path="community" element={<Community />} />
             <Route path="admin" element={<Admin />} />
           </Route>

@@ -175,7 +175,14 @@ export type Plan = {
   path_id: string | null
   completed_course_ids: string[]
   semesters: Semester[]
-  settings: Record<string, number>
+  settings: {
+    min_credits?: number
+    max_credits?: number
+    workload_limit?: number
+    wanted_course_ids?: string[]
+    profile?: import('./planning').Profile
+    unscheduled?: SuggestResult['unscheduled']
+  }
   created_at: string
   updated_at: string
 }
@@ -237,6 +244,15 @@ export function getClientId(): string {
 
 export type AuthUser = { username: string; token: string }
 
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getToken()
   const res = await fetch(url, {
@@ -255,7 +271,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       /* ignore */
     }
-    throw new Error(detail || `HTTP ${res.status}`)
+    throw new ApiError(res.status, detail || `HTTP ${res.status}`)
   }
   if (res.status === 204) return undefined as T
   return res.json()

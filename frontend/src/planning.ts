@@ -1,8 +1,64 @@
-import type { Course, Semester } from './api'
+import type { Course, Plan, Semester } from './api'
 import type { PlannerState } from './store'
 
 export const labels = [...'一二三四五六'].flatMap((y) => [`大${y}上`, `大${y}下`])
 export type Profile = { start: number; end: number; department: string; cap: number }
+
+export const defaultLimits = { min_credits: 12, max_credits: 25, workload_limit: 18 }
+
+/** 保留原本的順序，同一門課即使出現在多條路徑也只加入一次。 */
+export function mergeWanted(wanted: string[], completed: string[], incoming: string[]) {
+  const done = new Set(completed)
+  return [...new Set([...wanted, ...incoming])].filter((id) => !done.has(id))
+}
+
+export function wantedForSemester(state: PlannerState, byId: Map<string, Course>, semesterIndex: number) {
+  return state.wanted.flatMap((id) => {
+    const course = byId.get(id)
+    if (!course || state.completed.includes(id)) return []
+    const current = state.semesters.findIndex((sem) => sem.course_ids.includes(id))
+    if (current === semesterIndex) return []
+    return [{ course, from: state.semesters[current]?.label }]
+  })
+}
+
+/** 伺服器的 settings 是 JSON；載入後把清單和排課限制分開，避免送入排課檢查。 */
+export function planPayload(state: PlannerState): Omit<Plan, 'id' | 'created_at' | 'updated_at'> {
+  return {
+    owner: state.owner,
+    name: state.planName.trim(),
+    path_id: state.pathId,
+    completed_course_ids: state.completed,
+    semesters: state.semesters,
+    settings: {
+      ...state.settings,
+      wanted_course_ids: state.wanted,
+      profile: state.profile,
+      unscheduled: state.unscheduled,
+    },
+  }
+}
+
+export function restorePlan(plan: Plan): PlannerState {
+  const { wanted_course_ids, profile, unscheduled, min_credits, max_credits, workload_limit } = plan.settings
+  return {
+    owner: plan.owner,
+    planName: plan.name,
+    planId: plan.id,
+    pathId: plan.path_id,
+    completed: plan.completed_course_ids,
+    wanted: mergeWanted([], plan.completed_course_ids, wanted_course_ids ?? []),
+    semesters: plan.semesters,
+    profile,
+    unscheduled,
+    settings: {
+      min_credits: min_credits ?? defaultLimits.min_credits,
+      max_credits: max_credits ?? defaultLimits.max_credits,
+      workload_limit: workload_limit ?? defaultLimits.workload_limit,
+    },
+  }
+}
+
 export function termAt(index: number): Semester {
   return { label: labels[index], term: index % 2 ? '下' : '上', course_ids: [] }
 }

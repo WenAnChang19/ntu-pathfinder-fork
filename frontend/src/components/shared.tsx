@@ -35,15 +35,17 @@ export function StatusTag({ courseId }: { courseId: string }) {
   if (isCompleted(courseId)) return <span className="tag accent">已修</span>
   const idx = plannedIn(courseId)
   if (idx >= 0) return <span className="tag primary">{state.semesters[idx].label}</span>
+  if (state.wanted.includes(courseId)) return <span className="tag info">想修</span>
   return null
 }
 
 /** 將課程加入某學期或標記已修。 */
 export function AddToPlan({ course, compact = false }: { course: Course; compact?: boolean }) {
-  const { state, addToSemester, removeFromSemester, toggleCompleted, isCompleted, plannedIn, notify } = useStore()
+  const { state, addToSemester, removeFromSemester, toggleCompleted, toggleWanted, isCompleted, plannedIn, notify } = useStore()
   const [sel, setSel] = useState('')
   const done = isCompleted(course.id)
   const planned = plannedIn(course.id)
+  const wanted = state.wanted.includes(course.id)
 
   return (
     <div className="row" style={{ gap: '.4rem' }}>
@@ -53,6 +55,11 @@ export function AddToPlan({ course, compact = false }: { course: Course; compact
           const v = e.target.value
           setSel('')
           if (v === '') return
+          if (v === 'wanted') {
+            toggleWanted(course.id)
+            notify(`「${course.name}」已${wanted ? '移出' : '加入'}想修清單`)
+            return
+          }
           if (v === 'done') {
             if (!done) toggleCompleted(course.id)
             notify(`「${course.name}」已標記為已修`)
@@ -64,7 +71,8 @@ export function AddToPlan({ course, compact = false }: { course: Course; compact
         }}
         style={{ padding: '.3rem .5rem', fontSize: '.85rem' }}
       >
-        <option value="">{compact ? '加入…' : '加入學期計畫…'}</option>
+        <option value="">{compact ? '加入…' : '加入規劃…'}</option>
+        {!done && <option value="wanted">{wanted ? '移出想修清單' : '加入想修的課'}</option>}
         {state.semesters.map((s, i) => (
           <option key={i} value={i} disabled={planned === i}>
             {s.label}{planned === i ? '（已排入）' : ''}

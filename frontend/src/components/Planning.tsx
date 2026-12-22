@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type CheckResult, type Course, type PathDetail, type SuggestResult } from '../api'
-import { defaults, initialTerms, labels, nextCourses, termAt } from '../planning'
+import { defaults, initialTerms, labels, mergeWanted, nextCourses, termAt } from '../planning'
 import { useStore } from '../store'
 import './planning.css'
 
@@ -23,6 +23,27 @@ function useCatalog() {
     }
   }, [])
   return { catalog, error }
+}
+
+export function ImportPath({ path, goToList = false }: { path: PathDetail; goToList?: boolean }) {
+  const { state, set, notify } = useStore()
+  const navigate = useNavigate()
+  const wanted = mergeWanted(state.wanted, state.completed, path.courses.map((c) => c.id))
+  const count = wanted.length - state.wanted.length
+  function add() {
+    if (count > 0) {
+      set({ wanted, pathId: state.pathId ?? path.id })
+      notify(`已從「${path.title}」加入 ${count} 門想修的課`)
+    } else {
+      notify('這條路徑的課程都已修過或已在想修清單中')
+    }
+    if (goToList) navigate('/planner/wanted')
+  }
+  return (
+    <button type="button" className="btn primary" disabled={!goToList && count === 0} onClick={add}>
+      {goToList ? '匯入想修的課' : count ? `匯入 ${count} 門課` : '無新課程可匯入'}
+    </button>
+  )
 }
 
 export function Setup({
@@ -109,7 +130,7 @@ function Editor({ pathId, close }: { pathId?: string; close: () => void }) {
     })
     close()
     notify(preview ? '已套用學期計畫' : '已更新學習設定')
-    if (preview) navigate('/planner')
+    if (preview) navigate('/planner/schedule')
   }
   return (
     <dialog className="pf-editor" ref={ref} onCancel={close} aria-labelledby="pf-title">

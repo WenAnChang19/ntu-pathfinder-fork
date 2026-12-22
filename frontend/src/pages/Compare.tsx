@@ -256,19 +256,21 @@ function ComparisonResults({ ids }: { ids: string[] }) {
           )}
 
           {pair ? (
-            <div className="compare-grid">
+            <div className="compare-grid comparison-columns">
               <Column title={`僅 ${pair.a.title}`} items={pair.only_a} tone="warn" />
               <Column title="兩條路徑共同" items={pair.common} tone="accent" />
               <Column title={`僅 ${pair.b.title}`} items={pair.only_b} tone="warn" />
             </div>
           ) : ids.length > 2 && (
-            <div className="grid cols-2">
+            <div className="grid cols-2 comparison-columns">
               {common.paths.map((p) => (
                 <div key={p.id} className="card">
                   <h3><Link to={`/paths/${p.id}`}>{p.title}</Link> 獨有的課</h3>
                   <div className="small muted mb">共 {p.course_count} 門 · {p.total_credits} 學分；其中 {p.unique.length} 門只出現在這條路徑</div>
-                  {p.unique.length === 0 && <div className="muted small">無</div>}
-                  {p.unique.map((c) => <CourseRow key={c.id} c={c} />)}
+                  <div>
+                    {p.unique.length === 0 && <div className="muted small">無</div>}
+                    {p.unique.map((c) => <CourseRow key={c.id} c={c} />)}
+                  </div>
                 </div>
               ))}
             </div>
@@ -299,8 +301,10 @@ function Column({ title, items, tone }: { title: string; items: CompareCourse[];
     <div className="card">
       <h3><span className={`tag ${tone}`}>{items.length} 門</span> {title}</h3>
       <div className="small muted mb">{items.reduce((s, c) => s + c.credits, 0)} 學分</div>
-      {items.length === 0 && <div className="muted small">無</div>}
-      {items.map((c) => <CourseRow key={c.id} c={c} />)}
+      <div>
+        {items.length === 0 && <div className="muted small">無</div>}
+        {items.map((c) => <CourseRow key={c.id} c={c} />)}
+      </div>
     </div>
   )
 }

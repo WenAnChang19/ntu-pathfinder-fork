@@ -1,4 +1,4 @@
-import { Setup, Recommendations } from '../components/Planning'
+import { ImportPath, Setup, Recommendations } from '../components/Planning'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, type Course, type PathDetail as PathDetailT } from '../api'
@@ -87,6 +87,7 @@ export default function PathDetail() {
         </div>
         <div className="row">
           <button className="btn" onClick={toggleFav}>{fav ? '★ 已收藏' : '☆ 收藏'}{path.favorite_count ? ` (${path.favorite_count})` : ''}</button>
+          <ImportPath path={path} goToList />
           <Setup className="btn accent" pathId={path.id} title="自動排課" />
         </div>
       </div>

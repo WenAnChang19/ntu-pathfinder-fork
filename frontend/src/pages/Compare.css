@@ -1,3 +1,16 @@
+.comparison-columns {
+  overflow-wrap: anywhere;
+}
+/* 同列共用標題、學分與課程清單三個列高，標題換行時清單仍對齊。 */
+@supports (grid-template-rows: subgrid) {
+  .comparison-columns > .card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
 .path-picker {
   display: grid;
   gap: .75rem;

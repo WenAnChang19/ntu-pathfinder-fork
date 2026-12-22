@@ -1,0 +1,77 @@
+.planner h1, .plan-list h2 { margin: 0; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.plan-actions input { flex: 1; min-width: 10rem; }
+.plan-manager { overflow-wrap: anywhere; }
+.plan-tabs {
+  display: flex;
+  gap: .5rem;
+  margin: 1.25rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.plan-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  padding: .7rem 1.2rem;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  text-decoration: none;
+}
+.plan-tabs span {
+  font-size: .78rem;
+  font-weight: 500;
+  padding: .12rem .55rem;
+  background: var(--surface-2);
+  border-radius: 1rem;
+}
+.plan-tabs a:hover, .plan-tabs [aria-current] { color: var(--primary); }
+.plan-tabs [aria-current] { border-color: var(--primary); }
+.plan-tabs [aria-current] span { background: var(--primary-soft); }
+.plan-import { border-left: 4px solid var(--accent); }
+.plan-import h3 { margin-bottom: .2rem; }
+.plan-import .row, .plan-import select { min-width: 0; max-width: 100%; }
+.plan-collections {
+  display: grid;
+  grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.plan-search { position: sticky; top: 74px; }
+.plan-search > input, .plan-search select { width: 100%; margin-bottom: .6rem; }
+.plan-search .scroll-list { max-height: clamp(200px, 46dvh, 520px); }
+.plan-search .check { padding: .55rem .5rem; gap: .65rem; }
+.plan-search .check input { width: 1rem; height: 1rem; flex-shrink: 0; accent-color: var(--primary); }
+.plan-search .check:has(:checked) { background: var(--primary-soft); }
+.plan-search .check:has(:disabled) { cursor: default; color: var(--muted); }
+.plan-search .check small { display: block; }
+.plan-search .tag { margin-left: auto; white-space: nowrap; }
+.plan-list h2 { font-size: 1.15rem; }
+.plan-line { padding: .8rem 0; border-top: 1px solid var(--border); gap: .5rem; }
+.plan-line:last-child { padding-bottom: 0; }
+.plan-line .row { gap: .4rem; min-width: 0; }
+.plan-line select { padding: .35rem .5rem; max-width: 10rem; }
+.plan-limits summary { cursor: pointer; font-size: .9rem; }
+.plan-limits[open] summary { margin-bottom: .75rem; }
+.planner .semester-col h4 { flex-wrap: wrap; gap: .4rem; }
+
+@media (max-width: 760px) {
+  .plan-actions { width: 100%; }
+  .plan-actions .btn { justify-content: center; }
+  .plan-tabs { gap: 0; margin: 1rem 0; }
+  .plan-tabs a { flex: 1; flex-direction: column; gap: .2rem; padding: .5rem 0; font-size: .95rem; }
+  .plan-collections { grid-template-columns: minmax(0, 1fr); }
+  .plan-search { position: static; }
+  .plan-search .scroll-list { max-height: 25dvh; }
+  .plan-import .row { width: 100%; gap: .5rem; }
+  .plan-import select { flex: 1; }
+  .plan-line select { min-height: 40px; }
+}
+@media (max-width: 480px) {
+  .plan-actions input { flex-basis: 100%; }
+  .plan-actions .btn { flex: 1; }
+  .plan-import select { flex-basis: 100%; }
+  .plan-import .btn { width: 100%; justify-content: center; }
+}

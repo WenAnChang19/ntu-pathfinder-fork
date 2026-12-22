@@ -52,7 +52,7 @@ export default function Community() {
         </div>
         <SubmissionDialog />
       </header>
-      <section aria-label="公開投稿">
+      <section className="grid" aria-label="公開投稿">
         {error && <ErrorBox error={error} />}
         {!subs && !error && <Loading />}
         {subs?.length === 0 && <div className="card empty">還沒有公開的投稿。</div>}

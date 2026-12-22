@@ -1,6 +1,7 @@
 /** 全站狀態：使用者名稱、已修課程、學期規劃。存在 localStorage，並可同步到後端儲存。 */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, getToken, setToken, type Semester } from './api'
+import { defaultLimits, mergeWanted } from './planning'
 
 export type PlannerSettings = { min_credits: number; max_credits: number; workload_limit: number }
 
@@ -12,6 +13,7 @@ export type PlannerState = {
   planId: number | null
   pathId: string | null
   completed: string[]
+  wanted: string[]
   semesters: Semester[]
   settings: PlannerSettings
 }
@@ -22,11 +24,12 @@ const DEFAULT_STATE: PlannerState = {
   planId: null,
   pathId: null,
   completed: [],
+  wanted: [],
   semesters: [
     { label: '大一上', term: '上', course_ids: [] },
     { label: '大一下', term: '下', course_ids: [] },
   ],
-  settings: { min_credits: 12, max_credits: 25, workload_limit: 18 },
+  settings: defaultLimits,
 }
 
 const STORAGE_KEY = 'ntu-pathfinder-planner'
@@ -46,6 +49,7 @@ type Store = {
   set: (patch: Partial<PlannerState>) => void
   replace: (next: PlannerState) => void
   toggleCompleted: (courseId: string) => void
+  toggleWanted: (courseId: string) => void
   addToSemester: (semesterIndex: number, courseId: string) => void
   removeFromSemester: (semesterIndex: number, courseId: string) => void
   addSemester: () => void
@@ -79,14 +83,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setToast(null), 2200)
   }, [])
 
-  const set = useCallback((patch: Partial<PlannerState>) => setState((s) => ({ ...s, ...patch })), [])
+  const set = useCallback((patch: Partial<PlannerState>) => setState((s) => {
+    const next = { ...s, ...patch }
+    if (patch.completed) next.wanted = mergeWanted(next.wanted, next.completed, [])
+    return next
+  }), [])
   const replace = useCallback((next: PlannerState) => setState(next), [])
 
   const toggleCompleted = useCallback((courseId: string) => {
     setState((s) => ({
       ...s,
       completed: s.completed.includes(courseId) ? s.completed.filter((c) => c !== courseId) : [...s.completed, courseId],
+      wanted: s.wanted.filter((c) => c !== courseId),
       semesters: s.semesters.map((sem) => ({ ...sem, course_ids: sem.course_ids.filter((c) => c !== courseId) })),
+    }))
+  }, [])
+
+  const toggleWanted = useCallback((courseId: string) => {
+    setState((s) => ({
+      ...s,
+      wanted: s.wanted.includes(courseId)
+        ? s.wanted.filter((id) => id !== courseId)
+        : mergeWanted(s.wanted, s.completed, [courseId]),
     }))
   }, [])
 
@@ -153,6 +171,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       set,
       replace,
       toggleCompleted,
+      toggleWanted,
       addToSemester,
       removeFromSemester,
       addSemester,
@@ -166,7 +185,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [state, set, replace, toggleCompleted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, toast, notify, loggedIn, login, logout],
+    [state, set, replace, toggleCompleted, toggleWanted, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters, toast, notify, loggedIn, login, logout],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

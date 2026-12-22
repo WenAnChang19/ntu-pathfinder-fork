@@ -61,7 +61,7 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 /* ---------- components ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; box-shadow: var(--shadow); }
 .card.compact { padding: .85rem 1rem; }
-.card + .card { margin-top: 1rem; }
+/* 卡片間距由外層容器的 gap 控制，避免同列第二張起多出上邊距。 */
 .grid { display: grid; gap: 1rem; }
 .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -134,6 +134,7 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .course-card { display: flex; flex-direction: column; gap: .35rem; }
 .course-card .name { font-weight: 600; }
 .course-card .meta { color: var(--muted); font-size: .82rem; }
+.course-card .meta + .row { margin-top: auto; }
 .workload-bar { display: inline-flex; gap: 2px; vertical-align: middle; }
 .workload-bar i { width: 9px; height: 9px; border-radius: 2px; background: var(--border); }
 .workload-bar i.on { background: var(--warn); }
@@ -219,7 +220,7 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .kv dd { margin: 0; }
 .empty { color: var(--muted); text-align: center; padding: 2rem; }
 .spinner { color: var(--muted); padding: 2rem; text-align: center; }
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+.compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
 .check { display: flex; align-items: center; gap: .5rem; font-size: .9rem; cursor: pointer; padding: .3rem .4rem; border-radius: 6px; }
 .check:hover { background: var(--surface-2); }
