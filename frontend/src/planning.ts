@@ -12,16 +12,6 @@ export function mergeWanted(wanted: string[], completed: string[], incoming: str
   return [...new Set([...wanted, ...incoming])].filter((id) => !done.has(id))
 }
 
-export function wantedForSemester(state: PlannerState, byId: Map<string, Course>, semesterIndex: number) {
-  return state.wanted.flatMap((id) => {
-    const course = byId.get(id)
-    if (!course || state.completed.includes(id)) return []
-    const current = state.semesters.findIndex((sem) => sem.course_ids.includes(id))
-    if (current === semesterIndex) return []
-    return [{ course, from: state.semesters[current]?.label }]
-  })
-}
-
 /** 伺服器的 settings 是 JSON；載入後把清單和排課限制分開，避免送入排課檢查。 */
 export function planPayload(state: PlannerState): Omit<Plan, 'id' | 'created_at' | 'updated_at'> {
   return {

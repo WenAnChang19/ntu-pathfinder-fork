@@ -4,7 +4,6 @@ import { api, DAY_NAMES, PERIOD_TIMES, type CheckResult, type Course, type Issue
 import PlanControls from '../components/PlanControls'
 import { Setup } from '../components/Planning'
 import { ErrorBox, Loading, Workload } from '../components/shared'
-import { wantedForSemester } from '../planning'
 import { useStore } from '../store'
 import PlannerCourses from './PlannerCourses'
 import './Planner.css'
@@ -46,7 +45,7 @@ export default function Planner() {
       </nav>
       {pathError && active !== 'completed' && <ErrorBox error={pathError} />}
       {error ? <ErrorBox error={error} /> : !courses ? <Loading /> : active === 'schedule' ? (
-        <Schedule paths={paths} byId={byId} />
+        <Schedule courses={courses} paths={paths} byId={byId} />
       ) : (
         <PlannerCourses key={`${active}-${state.planId ?? 'draft'}`} wanted={active === 'wanted'} courses={courses} paths={paths} byId={byId} />
       )}
@@ -54,7 +53,7 @@ export default function Planner() {
   )
 }
 
-function Schedule({ paths, byId }: { paths: PathSummary[]; byId: Map<string, Course> }) {
+function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSummary[]; byId: Map<string, Course> }) {
   const store = useStore()
   const { state, set, notify, addToSemester, removeFromSemester, addSemester, removeSemester, setSemesters } = store
   const [check, setCheck] = useState<CheckResult | null>(null)
@@ -101,6 +100,21 @@ function Schedule({ paths, byId }: { paths: PathSummary[]; byId: Map<string, Cou
   const remaining = state.wanted.filter((id) => store.plannedIn(id) < 0)
   const viewSemester = state.semesters[Math.min(viewSem, state.semesters.length - 1)]
 
+  // 想修清單優先，其次是目標路徑，其餘按系所分組。
+  const addGroups = (sem: { course_ids: string[] }) => {
+    const candidates = courses.filter((c) => !state.completed.includes(c.id) && !sem.course_ids.includes(c.id))
+    const groups: { label: string; items: Course[] }[] = []
+    const wanted = candidates.filter((c) => state.wanted.includes(c.id))
+    if (wanted.length) groups.push({ label: '想修的課', items: wanted })
+    const others = candidates.filter((c) => !state.wanted.includes(c.id))
+    const inPath = others.filter((c) => pathCourseIds.includes(c.id))
+    if (inPath.length) groups.push({ label: '目標路徑的課程', items: inPath })
+    const rest = others.filter((c) => !pathCourseIds.includes(c.id))
+    const depts = [...new Set(rest.map((c) => c.department))].sort((x, y) => x.localeCompare(y, 'zh-Hant'))
+    depts.forEach((d) => groups.push({ label: d, items: rest.filter((c) => c.department === d) }))
+    return groups
+  }
+
   return (
     <>
       {error && <ErrorBox error={error} />}
@@ -133,7 +147,7 @@ function Schedule({ paths, byId }: { paths: PathSummary[]; byId: Map<string, Cou
         <b>目標路徑尚未排入 · {outstanding.length} 門</b>
         <details open={!!state.unscheduled?.length}>
           <summary>查看課程與上次排課原因</summary>
-          {outstanding.map(id => <div key={id}><Link to={`/courses/${id}`}>{byId.get(id)?.name ?? id}</Link> · {state.unscheduled?.find(u=>u.course_id===id)?.reason ?? (state.wanted.includes(id) ? '可手動加入學期或重新排課' : '請先加入想修的課')}</div>)}
+          {outstanding.map(id => <div key={id}><Link to={`/courses/${id}`}>{byId.get(id)?.name ?? id}</Link> · {state.unscheduled?.find(u=>u.course_id===id)?.reason ?? '可手動加入學期或重新排課'}</div>)}
         </details>
       </section>}
       <div className="stack">
@@ -156,11 +170,9 @@ function Schedule({ paths, byId }: { paths: PathSummary[]; byId: Map<string, Cou
               <button className="btn sm" onClick={addSemester}>+ 新增學期</button>
             </div>
           </div>
-          <p className="small muted">手動排課只會列出<Link to="/planner/wanted">想修的課</Link>。也可以到<Link to="/courses">課程查詢</Link>新增。</p>
           <div className="grid cols-2">
             {state.semesters.map((sem, si) => {
               const rep = check?.semesters[si]
-              const options = wantedForSemester(state, byId, si)
               return (
                 <div key={si} className="semester-col">
                   <h4>
@@ -190,13 +202,14 @@ function Schedule({ paths, byId }: { paths: PathSummary[]; byId: Map<string, Cou
                     )
                   })}
                   <div className="add-row">
-                    <select aria-label={`加入想修的課到 ${sem.label}`} value="" disabled={!options.length}
-                      onChange={(e) => { if (e.target.value) addToSemester(si, e.target.value) }}>
-                      <option value="">{options.length ? '＋ 從想修的課加入…' : state.wanted.length ? '沒有其他可加入的課程' : '請先加入想修的課'}</option>
-                      {options.map(({ course, from }) => (
-                        <option key={course.id} value={course.id}>
-                          {course.name}（{course.credits} 學分，{course.terms.join('/')}）{from && ` · 從${from}移入`}
-                        </option>
+                    <select aria-label={`加入課程到 ${sem.label}`} value="" onChange={(e) => { if (e.target.value) addToSemester(si, e.target.value) }}>
+                      <option value="">+ 加入課程…</option>
+                      {addGroups(sem).map((g) => (
+                        <optgroup key={g.label} label={g.label}>
+                          {g.items.map((c) => (
+                            <option key={c.id} value={c.id}>{c.name}（{c.credits} 學分，{c.terms.join('/')}）</option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>

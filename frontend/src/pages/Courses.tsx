@@ -1,31 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Course, type Meta } from '../api'
-import { CourseCard, ErrorBox, Loading } from '../components/shared'
-import { useStore } from '../store'
-
-function CourseActions({ course }: { course: Course }) {
-  const { state, toggleWanted, toggleCompleted, isCompleted, plannedIn, removeFromSemester, notify } = useStore()
-  const wanted = state.wanted.includes(course.id)
-  const semester = plannedIn(course.id)
-
-  if (isCompleted(course.id)) {
-    return <button className="btn sm ghost" onClick={() => toggleCompleted(course.id)}>取消已修</button>
-  }
-
-  return (
-    <div className="row" style={{ gap: '.4rem' }}>
-      <button className="btn sm" onClick={() => {
-        toggleWanted(course.id)
-        notify(`「${course.name}」已${wanted ? '移出' : '加入'}想修清單`)
-      }}>
-        {wanted ? '移出想修清單' : '加入想修的課'}
-      </button>
-      {semester >= 0 && (
-        <button className="btn sm ghost" onClick={() => removeFromSemester(semester, course.id)}>移出課表</button>
-      )}
-    </div>
-  )
-}
+import { AddToPlan, CourseCard, ErrorBox, Loading } from '../components/shared'
 
 export default function Courses() {
   const [q, setQ] = useState('')
@@ -81,7 +56,7 @@ export default function Courses() {
           <div className="grid cols-3">
             {courses.map((c) => (
               <CourseCard key={c.id} course={c}>
-                <CourseActions course={c} />
+                <AddToPlan course={c} compact />
               </CourseCard>
             ))}
           </div>
