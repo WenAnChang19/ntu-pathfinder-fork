@@ -48,7 +48,6 @@ export default function Community() {
       <header className="row between mb">
         <div>
           <h1>學習路徑投稿</h1>
-          <p className="muted">分享你的修課順序與心得，瀏覽其他同學推薦的路線並按讚收藏。</p>
         </div>
         <SubmissionDialog />
       </header>

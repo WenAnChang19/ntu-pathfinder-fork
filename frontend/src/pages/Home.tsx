@@ -100,7 +100,6 @@ export default function Home() {
       <section className="hero">
         <RouteArt />
         <h1>從職涯目標，找到下一門課</h1>
-        <p>探索臺大課程、看懂先修關係，依照已修進度規劃每個學期。</p>
         <form className="search-box" role="search" onSubmit={e => { e.preventDefault(); search(draft.value) }}>
           <input type="search" aria-label="搜尋職業、技能或領域" value={draft.value}
             onChange={e => setDraft({ q, value: e.target.value })} placeholder="輸入職業、技能或領域" />
@@ -116,7 +115,7 @@ export default function Home() {
 
       <div className="row between explore-heading">
         <h2>{q ? '「' + q + '」的搜尋結果' : '探索職涯方向'}
-          <span className="small muted" role="status">{shownPaths && shownPaths.length + ' 條路徑'}</span>
+          <span className="small muted" role="status">{q.trim() && shownPaths && `找到 ${shownPaths.length} 條路徑`}</span>
         </h2>
         <Link to="/compare" className="small">比較職涯的共同課程 →</Link>
       </div>
@@ -152,7 +151,7 @@ export default function Home() {
                 <span className="tag primary">{p.id === 'ai-engineer' ? groupOf(p) : p.category}</span>
                 {favIds.has(p.id)
                   ? <span className="tag accent">★ 已收藏</span>
-                  : q && p.matched.length > 0 && <span className="tiny muted">符合：{p.matched.join('、')}</span>}
+                  : null}
               </div>
               <h3 className="title">{p.title}</h3>
               <p className="muted">{p.summary}</p>
@@ -162,7 +161,7 @@ export default function Home() {
                 <span><b>{p.total_credits}</b> 學分</span>
               </div>
               <div className="row" style={{ justifyContent: 'flex-end' }}>
-                <strong className="small">查看路徑 →</strong>
+                <strong className="small">查看學習路徑</strong>
               </div>
             </Link>
           ))}

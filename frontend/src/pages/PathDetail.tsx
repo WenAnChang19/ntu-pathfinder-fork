@@ -94,11 +94,11 @@ export default function PathDetail() {
 
       <Recommendations path={path} />
       <div className="grid cols-4 mb">
-        <div className="card compact"><div className="tiny muted">課程數</div><b style={{ fontSize: '1.3rem' }}>{path.courses.length}</b> 門</div>
-        <div className="card compact"><div className="tiny muted">建議總學分</div><b style={{ fontSize: '1.3rem' }}>{path.total_credits}</b> 學分</div>
-        <div className="card compact"><div className="tiny muted">你的進度</div><b style={{ fontSize: '1.3rem' }}>{progress.done}</b> 已修 · {progress.planned} 已排入</div>
+        <div className="card compact"><div className="summary-label">課程</div><b style={{ fontSize: '1.3rem' }}>{path.courses.length}</b> 門</div>
+        <div className="card compact"><div className="summary-label">建議學分</div><b style={{ fontSize: '1.3rem' }}>{path.total_credits}</b> 學分</div>
+        <div className="card compact"><div className="summary-label">修課進度</div><b style={{ fontSize: '1.3rem' }}>{progress.done}</b> 已修 · {progress.planned} 已排入</div>
         <div className="card compact">
-          <div className="tiny muted">比較其他方向</div>
+          <div className="summary-label">比較其他方向</div>
           <div className="row" style={{ gap: '.3rem' }}>
             {path.related_paths.map((rp) => (
               <Link key={rp.id} to={`/compare?a=${path.id}&b=${rp.id}`} className="btn sm">vs {rp.title}</Link>
@@ -180,7 +180,7 @@ export default function PathDetail() {
               </div>
             ))}
           </div>
-          <p className="small muted mt">點選「自動排課」可依你的已修進度產生個人化課表。</p>
+          <p className="small muted mt">依已修課程產生課表</p>
         </>
       )}
     </>

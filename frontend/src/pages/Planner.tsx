@@ -35,7 +35,7 @@ export default function Planner() {
         <h1>我的學習規劃</h1>
         <PlanControls key={state.owner} />
       </div>
-      <p className="small muted mt">變更會自動保存在此瀏覽器。登入後儲存到伺服器，可一次保存已修、想修和課表。</p>
+      <p className="small muted mt">草稿已自動儲存在此瀏覽器</p>
       <nav aria-label="我的規劃子頁面" className="plan-tabs">
         {tabs.map(({ id, label }) => (
           <Link key={id} to={`/planner/${id}`} aria-current={active === id ? 'page' : undefined}>
@@ -120,12 +120,12 @@ function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSumm
       {error && <ErrorBox error={error} />}
       <div className="grid cols-4 mb">
         <div className="card compact">
-          <div className="tiny muted">想修但尚未排入</div>
+          <div className="summary-label">待排課程</div>
           <Link to="/planner/wanted"><b style={{ fontSize: '1.3rem' }}>{remaining.length}</b> 門 →</Link>
         </div>
-        <div className="card compact"><div className="tiny muted">規劃中</div><b style={{ fontSize: '1.3rem' }}>{totalPlannedCredits}</b> 學分 · {state.semesters.length} 學期</div>
+        <div className="card compact"><div className="summary-label">規劃中</div><b style={{ fontSize: '1.3rem' }}>{totalPlannedCredits}</b> 學分 · {state.semesters.length} 學期</div>
         <div className="card compact">
-          <div className="tiny muted">檢查結果</div>
+          <div className="summary-label">檢查結果</div>
           {check ? (
             <span>
               <span className={`tag ${check.summary.error ? 'danger' : 'accent'}`}>{check.summary.error} 錯誤</span>{' '}
@@ -135,7 +135,7 @@ function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSumm
           ) : <span className="muted small">檢查中…</span>}
         </div>
         <div className="card compact">
-          <div className="tiny muted">目標路徑</div>
+          <div className="summary-label">目標路徑</div>
           <select aria-label="目標路徑" value={state.pathId ?? ''} onChange={(e) => set({ pathId: e.target.value || null, unscheduled: undefined })} style={{ width: '100%', padding: '.3rem' }}>
             <option value="">（未選擇）</option>
             {paths.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
@@ -157,8 +157,9 @@ function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSumm
             <label className="field">學分下限<input type="number" value={state.settings.min_credits} onChange={(e) => set({ settings: { ...state.settings, min_credits: Number(e.target.value) } })} style={{ width: 70 }} /></label>
             <label className="field">學分上限<input type="number" value={state.settings.max_credits} onChange={(e) => set({ settings: { ...state.settings, max_credits: Number(e.target.value) } })} style={{ width: 70 }} /></label>
             <label className="field">負擔上限<input type="number" value={state.settings.workload_limit} onChange={(e) => set({ settings: { ...state.settings, workload_limit: Number(e.target.value) } })} style={{ width: 70 }} /></label>
+            <details className="setting-tip"><summary>學分設定說明</summary>臺大一般學期學分下限 12（大四 9）、上限 25。</details>
+            <details className="setting-tip"><summary>負擔上限說明</summary>各課預估負擔（1–5）加總。</details>
           </div>
-          <div className="tiny muted mt">臺大一般學期學分下限 12（大四 9）、上限 25。負擔指數為各課「預估課業負擔 1~5」加總。</div>
         </details>
         {/* 學期欄位 */}
         <div className="card">
@@ -166,7 +167,7 @@ function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSumm
             <h3 style={{ margin: 0 }}>學期規劃</h3>
             <div className="row">
               <Setup title="調整學習設定" />
-              {state.pathId ? <Setup key={state.pathId} className="btn sm accent" pathId={state.pathId} title="依路徑自動排課" /> : <span className="small muted">選擇目標路徑後可自動排課</span>}
+              {state.pathId ? <Setup key={state.pathId} className="btn sm accent" pathId={state.pathId} title="依路徑自動排課" /> : <span className="small muted">請選擇目標路徑</span>}
               <button className="btn sm" onClick={addSemester}>+ 新增學期</button>
             </div>
           </div>
@@ -237,7 +238,7 @@ function Schedule({ courses, paths, byId }: { courses: Course[]; paths: PathSumm
             <div className="timetable-wrap">
               <Timetable courses={viewSemester.course_ids.map((c) => byId.get(c)).filter((c): c is Course => !!c)} />
             </div>
-            <div className="tiny muted mt">「專題研究」等時間另訂的課程不會顯示在課表中。紅色代表衝堂。</div>
+            <div className="summary-label mt">紅色：衝堂；時間另訂課程不顯示</div>
           </div>
         )}
       </div>

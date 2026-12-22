@@ -28,7 +28,6 @@ export default function Courses() {
   return (
     <>
       <h1>課程查詢</h1>
-      <p className="muted">搜尋課程名稱、課號、教師或篩選系所與開課學期。</p>
       <div className="card row mb">
         <input aria-label="搜尋課程" placeholder="搜尋課名、課號、教師或關鍵字" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
         <select value={department} onChange={(e) => setDepartment(e.target.value)}>

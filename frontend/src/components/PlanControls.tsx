@@ -78,6 +78,7 @@ export default function PlanControls() {
         <input aria-label="計畫名稱" placeholder="計畫名稱" maxLength={128} value={state.planName}
           onChange={(e) => set({ planName: e.target.value })} />
         <button className="btn" disabled={saving} onClick={manage}>管理計畫</button>
+        {!loggedIn && <span className="summary-label">登入後可儲存整份計畫</span>}
         <button className="btn primary" disabled={saving} onClick={savePlan}>
           {saving ? '儲存中…' : state.planId ? '更新到伺服器' : '儲存到伺服器'}
         </button>
