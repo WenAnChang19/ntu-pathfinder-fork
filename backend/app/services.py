@@ -173,10 +173,15 @@ def suggest_schedule(courses: dict[str, dict], path: dict, completed: list[str],
     """
     done = set(completed)
     ordered: list[str] = []
+    unknown: list[str] = []
     for st in path["stages"]:
         for cid in st["course_ids"]:
-            if cid in courses and cid not in done and cid not in ordered:
+            if cid in done or cid in ordered or cid in unknown:
+                continue
+            if cid in courses:
                 ordered.append(cid)
+            else:
+                unknown.append(cid)
 
     # 年級不依賴學期名稱：以起始學期為基準，依序推算（「下」之後進入下一年）。
     # 名稱能解析出「大X」時沿用；否則以已修學分推估起始年級（每年約 30 學分），至少大一。
@@ -194,51 +199,88 @@ def suggest_schedule(courses: dict[str, dict], path: dict, completed: list[str],
                 label_year += 1
             term = next_term(term)
         label = f"{start_label} +{i}" if custom and i > 0 else (start_label if custom else f"大{_cn(label_year)}{term}")
-        semesters.append({"label": label, "term": term, "year": label_year, "course_ids": []})
+        semesters.append({"label": label, "term": term, "year": label_year})
 
-    remaining = list(ordered)
-    reasons: dict[str, str] = {}
-    for sem in semesters:
-        credits = 0
-        workload = 0
-        placed_before = set(done)
-        placed_here: list[dict] = []
-        for cid in list(remaining):
-            c = courses[cid]
-            if c["terms"] and sem["term"] not in c["terms"]:
-                reasons[cid] = f"{sem['term']}學期不開課"
-                continue
-            if c.get("suggested_year", 1) > sem["year"]:
-                reasons[cid] = f"建議大{_cn(c['suggested_year'])}以後再修"
-                continue
-            missing = [p["course_id"] for p in c["prerequisites"]
-                       if p["type"] == "hard" and p["course_id"] not in placed_before]
-            if missing:
-                reasons[cid] = "先修尚未完成：" + "、".join(courses[m]["name"] for m in missing if m in courses)
-                continue
-            if credits + c["credits"] > max_credits:
-                reasons[cid] = "學分已達上限"
-                continue
-            if workload + c["workload"] > workload_limit:
-                reasons[cid] = "課業負擔已達上限"
-                continue
-            if any(slots_overlap(c["slots"], o["slots"]) for o in placed_here):
-                reasons[cid] = "與同學期課程衝堂"
-                continue
-            sem["course_ids"].append(cid)
-            placed_here.append(c)
-            credits += c["credits"]
-            workload += c["workload"]
-            remaining.remove(cid)
-            reasons.pop(cid, None)
-        done |= set(sem["course_ids"])
+    # 建議年級、建議先修都是偏好。嘗試不同優先順序，避免一門選修佔走
+    # 唯一時段，或因建議年級而整年漏排。所有方案都遵守硬性條件。
+    required = {cid: set() for cid in ordered}
+    suggested = {cid: set() for cid in ordered}
+    for cid in ordered:
+        for pre in courses[cid]["prerequisites"]:
+            group = required if pre["type"] == "hard" else suggested
+            group[cid].add(pre["course_id"])
 
-    for sem in semesters:
-        sem.pop("year", None)
-    return {
-        "semesters": semesters,
-        "unscheduled": [{"course_id": cid, "reason": reasons.get(cid, "超出規劃學期數")} for cid in remaining],
-    }
+    unlocks = {cid: sum(cid in required[other] for other in ordered) for cid in ordered}
+    last_slot = {cid: max((i for i, sem in enumerate(semesters)
+                           if not courses[cid]["terms"] or sem["term"] in courses[cid]["terms"]), default=-1)
+                 for cid in ordered}
+
+    def priority(cid):
+        return -unlocks[cid], len(courses[cid]["terms"]) != 1
+
+    def build(order, defer_suggested, defer_year):
+        taken = done.copy()
+        remaining = list(order)
+        reasons = {}
+        result = []
+        missed = early = 0
+        for i, sem in enumerate(semesters):
+            credits = workload = 0
+            placed = []
+            for cid in remaining:
+                c = courses[cid]
+                if c["terms"] and sem["term"] not in c["terms"]:
+                    # 保留上次有開課時的真正障礙。
+                    reasons.setdefault(cid, f"請增加{'或'.join(c['terms'])}學期，規劃期間沒有開課。")
+                    continue
+                missing = required[cid] - taken
+                if missing:
+                    names = "、".join(courses.get(m, {}).get("name", m) for m in sorted(missing))
+                    reasons[cid] = f"需在更早的學期修完「{names}」，請先補修或更新已修紀錄。"
+                    continue
+                pending = (suggested[cid] & required.keys()) - taken
+                too_early = c.get("suggested_year", 1) > sem["year"]
+                # 若學期不足，優先保留必要的先修鏈，末端課程等到最後一次開課才放寬。
+                if pending and (defer_suggested == "always" or
+                                (defer_suggested == "leaves" and not unlocks[cid] and i < last_slot[cid])):
+                    names = "、".join(courses[m]["name"] for m in sorted(pending))
+                    reasons[cid] = f"建議先修「{names}」，可延長規劃或手動加入。"
+                    continue
+                if defer_year and too_early:
+                    reasons[cid] = f"建議大{_cn(c['suggested_year'])}起修習，可延長規劃或手動加入。"
+                    continue
+                if credits + c["credits"] > max_credits:
+                    reasons[cid] = f"{sem['label']}加入後超過 {max_credits} 學分，請移動其他課程或調整上限。"
+                    continue
+                if workload + c["workload"] > workload_limit:
+                    reasons[cid] = f"{sem['label']}加入後負擔超過 {workload_limit}，請移動其他課程或調整上限。"
+                    continue
+                clash = next((courses[o] for o in placed if slots_overlap(c["slots"], courses[o]["slots"])), None)
+                if clash:
+                    reasons[cid] = f"{sem['label']}與「{clash['name']}」衝堂，請改排其他開課學期。"
+                    continue
+                placed.append(cid)
+                credits += c["credits"]
+                workload += c["workload"]
+                missed += len(pending)
+                early += int(too_early)
+            taken.update(placed)
+            remaining = [cid for cid in remaining if cid not in taken]
+            result.append({"label": sem["label"], "term": sem["term"], "course_ids": placed})
+        score = (len(remaining), missed, early)
+        return score, {
+            "semesters": result,
+            "unscheduled": [{"course_id": cid, "reason": reasons.get(cid, "請增加規劃學期。")}
+                            for cid in remaining],
+        }
+
+    candidates = (build(order, prereqs, year)
+                  for order in (ordered, sorted(ordered, key=priority))
+                  for prereqs in ("always", "leaves", "never") for year in (True, False))
+    _, best = min(candidates, key=lambda candidate: candidate[0])
+    best["unscheduled"].extend({"course_id": cid, "reason": "查無課程資料，請確認課號或回報路徑錯誤。"}
+                               for cid in unknown)
+    return best
 
 
 def _cn(n: int) -> str:

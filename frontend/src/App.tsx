@@ -1,3 +1,4 @@
+import { Setup } from './components/Planning'
 import { useEffect, useState, type FormEvent } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { api, type Meta } from './api'
@@ -25,6 +26,7 @@ export default function App() {
             <NavLink to="/planner">我的規劃</NavLink>
             <NavLink to="/community">路徑投稿</NavLink>
           </nav>
+          <Setup />
           <AuthBox />
         </div>
       </header>

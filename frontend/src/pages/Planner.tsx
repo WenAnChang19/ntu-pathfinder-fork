@@ -1,3 +1,5 @@
+import { Setup } from '../components/Planning'
+import { defaults, initialTerms } from '../planning'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, DAY_NAMES, PERIOD_TIMES, type CheckResult, type Course, type Issue, type PathSummary, type Plan } from '../api'
@@ -100,7 +102,7 @@ export default function Planner() {
 
   const loadPlan = (p: Plan) => {
     replace({
-      ...state, planId: p.id, planName: p.name, pathId: p.path_id,
+      ...state, unscheduled: undefined, profile: undefined, planId: p.id, planName: p.name, pathId: p.path_id,
       completed: p.completed_course_ids, semesters: p.semesters,
       settings: { ...state.settings, ...(p.settings as typeof state.settings) },
     })
@@ -120,25 +122,10 @@ export default function Planner() {
   }
 
   const newPlan = () => {
-    set({ planId: null, planName: '新的學習計畫', semesters: [{ label: '大二上', term: '上', course_ids: [] }, { label: '大二下', term: '下', course_ids: [] }] })
+    set({ planId: null, planName: '新的學習計畫', semesters: initialTerms(defaults(state)), unscheduled: undefined })
   }
 
-  const autoPlan = async () => {
-    if (!state.pathId) return notify('請先選擇目標學習路徑')
-    const first = state.semesters[0] ?? { label: '大二上', term: '上' }
-    try {
-      const r = await api.suggest({
-        path_id: state.pathId, completed_course_ids: state.completed, start_label: first.label, start_term: first.term,
-        num_semesters: Math.max(state.semesters.length, 4), max_credits: Math.min(state.settings.max_credits, 18),
-        workload_limit: Math.min(state.settings.workload_limit, 16),
-      })
-      setSemesters(r.semesters)
-      notify(r.unscheduled.length ? `已產生建議，${r.unscheduled.length} 門課未排入（${r.unscheduled.map((u) => `${byId.get(u.course_id)?.name}：${u.reason}`).join('；')}）` : '已產生建議計畫')
-    } catch (e) {
-      notify(`排課失敗：${(e as Error).message}`)
-    }
-  }
-
+  const outstanding = pathCourseIds.filter(id => !store.isCompleted(id) && store.plannedIn(id)<0)
   const filtered = courses.filter((c) => !filter || c.name.includes(filter) || c.code.toLowerCase().includes(filter.toLowerCase()))
   const viewSemester = state.semesters[Math.min(viewSem, state.semesters.length - 1)]
 
@@ -182,13 +169,20 @@ export default function Planner() {
         </div>
         <div className="card compact">
           <div className="tiny muted">目標路徑</div>
-          <select aria-label="目標路徑" value={state.pathId ?? ''} onChange={(e) => set({ pathId: e.target.value || null })} style={{ width: '100%', padding: '.3rem' }}>
+          <select aria-label="目標路徑" value={state.pathId ?? ''} onChange={(e) => set({ pathId: e.target.value || null, unscheduled: undefined })} style={{ width: '100%', padding: '.3rem' }}>
             <option value="">（未選擇）</option>
             {paths.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         </div>
       </div>
 
+       {outstanding.length>0 && <section className="pf-note mb">
+        <b>尚未排入 · {outstanding.length} 門</b>
+        <details open={!!state.unscheduled?.length}>
+          <summary>查看課程與上次排課原因</summary>
+          {outstanding.map(id => <div key={id}><Link to={`/courses/${id}`}>{byId.get(id)?.name ?? id}</Link> · {state.unscheduled?.find(u=>u.course_id===id)?.reason ?? '可手動加入學期或重新排課'}</div>)}
+        </details>
+      </section>}
       <div className="detail-layout">
         <div className="stack">
           {/* 學期欄位 */}
@@ -196,7 +190,8 @@ export default function Planner() {
             <div className="row between mb">
               <h3 style={{ margin: 0 }}>學期規劃</h3>
               <div className="row">
-                <button className="btn sm accent" onClick={autoPlan}>依路徑自動排課</button>
+                <Setup title="調整學習設定" />
+                {state.pathId ? <Setup key={state.pathId} className="btn sm accent" pathId={state.pathId} title="依路徑自動排課" /> : <span className="small muted">選擇目標路徑後可自動排課</span>}
                 <button className="btn sm" onClick={addSemester}>+ 新增學期</button>
               </div>
             </div>

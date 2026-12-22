@@ -1,0 +1,91 @@
+.pf-editor {
+  color: var(--text);
+  width: min(565px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 28px);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 20px 80px #11234140;
+  overscroll-behavior: contain;
+}
+.pf-editor::backdrop {
+  background: #10264c75;
+}
+.pf-editor fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.pf-editor .field,
+.pf-editor input:not([type='checkbox']),
+.pf-editor select {
+  width: 100%;
+  min-width: 0;
+}
+.pf-editor input[type='search'] {
+  margin: 0.7rem 0;
+}
+.pf-editor h2,
+.pf-next h3 {
+  margin: 0;
+}
+.pf-options {
+  max-height: 25dvh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pf-options label {
+  display: block;
+  padding: 0.55rem;
+  cursor: pointer;
+}
+.pf-options label:hover,
+.pf-options label:has(:checked) {
+  background: var(--primary-soft);
+}
+.pf-options small {
+  color: var(--muted);
+}
+.pf-term {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+.pf-term b,
+.pf-next h3 {
+  color: var(--primary);
+}
+.pf-note {
+  padding: 0.75rem 1rem;
+  background: var(--warn-soft);
+  color: #744806;
+  border-radius: 10px;
+}
+.pf-next {
+  border-left: 4px solid var(--accent);
+}
+.pf-next p {
+  margin: 0.6rem 0;
+}
+.nav-inner > .btn {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .nav-inner > .btn {
+    margin-left: auto;
+  }
+  .nav-inner > .nav-user {
+    margin-left: 0;
+  }
+  .nav-inner .brand {
+    font-size: 1rem;
+  }
+  .nav-inner .brand span {
+    display: none;
+  }
+  .pf-editor .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+}

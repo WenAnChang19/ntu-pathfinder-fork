@@ -1,0 +1,43 @@
+.map-tools { margin-bottom: .65rem; }
+.map-node.suggested, .legend i.suggested { border-color: var(--warn); background: var(--warn-soft); }
+.map-node.suggested .c { color: #784d10; }
+body:has(.course-map.expanded), body:has(.course-sheet[open]) { overflow: hidden; }
+.course-map.expanded {
+  position: fixed; inset: 0; z-index: 50; background: var(--surface-2);
+  overflow-y: auto; overscroll-behavior: contain; padding: 1rem;
+}
+.course-map.expanded .map-tools {
+  position: sticky; top: -1rem; padding-block: .45rem; z-index: 10; background: var(--surface-2);
+}
+.course-map.expanded .map-wrap { height: calc(100dvh - 11rem); min-height: 320px; }
+.course-map.expanded .side-panel { top: 0; max-height: calc(100dvh - 2rem); overflow: auto; }
+
+.course-sheet {
+  width: min(100%, 580px); max-width: 100%; max-height: 70dvh; padding: 0;
+  margin: auto auto 0; border: none; border-radius: 18px 18px 0 0;
+  color: inherit; overscroll-behavior: contain;
+}
+.course-sheet::backdrop { background: #10274555; }
+.sheet-bar { text-align: right; background: white; padding: .5rem .85rem; position: sticky; top: 0; z-index: 1; }
+.course-sheet .card { border: none; padding-top: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+
+@media (max-width: 960px) {
+  .tabs.path-tabs { justify-content: space-between; }
+  .tabs.path-tabs button { padding: .7rem .1rem; font-size: clamp(.75rem, 3.8vw, .95rem); }
+  .path-timeline { flex-direction: column; }
+  .path-timeline .stage .course-pill { width: 100%; min-height: 44px; text-align: left; }
+  .path-timeline .course-pill .tiny { flex-shrink: 0; }
+  .vertical-map { margin-left: .55rem; border-left: 2px solid #afc6e9; padding-left: 1.2rem; }
+  .vertical-map section { position: relative; padding-bottom: 1rem; }
+  .vertical-map section::before {
+    content: ''; position: absolute; left: calc(-1.2rem - 7px); top: .4rem;
+    width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: var(--primary);
+  }
+  .vertical-map h4 { color: var(--primary); margin: 0; }
+  .vertical-map .map-node {
+    width: 100%; margin-top: .55rem; padding: .75rem; color: inherit;
+    font-size: 1rem; text-align: left; opacity: 1;
+  }
+  .vertical-map .dim { opacity: .55; }
+  .vertical-map .pre-line { display: block; color: var(--muted); font-size: .83rem; }
+}

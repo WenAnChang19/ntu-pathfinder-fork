@@ -5,6 +5,8 @@ import { api, getToken, setToken, type Semester } from './api'
 export type PlannerSettings = { min_credits: number; max_credits: number; workload_limit: number }
 
 export type PlannerState = {
+  profile?: import('./planning').Profile
+  unscheduled?: import('./api').SuggestResult['unscheduled']
   owner: string
   planName: string
   planId: number | null
@@ -21,8 +23,8 @@ const DEFAULT_STATE: PlannerState = {
   pathId: null,
   completed: [],
   semesters: [
-    { label: '大二上', term: '上', course_ids: [] },
-    { label: '大二下', term: '下', course_ids: [] },
+    { label: '大一上', term: '上', course_ids: [] },
+    { label: '大一下', term: '下', course_ids: [] },
   ],
   settings: { min_credits: 12, max_credits: 25, workload_limit: 18 },
 }

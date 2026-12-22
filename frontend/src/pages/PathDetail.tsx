@@ -1,20 +1,38 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Setup, Recommendations } from '../components/Planning'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { api, type Course, type PathDetail as PathDetailT } from '../api'
 import LearningMap from '../components/LearningMap'
 import { AddToPlan, ErrorBox, Loading, StatusTag, Stars, Workload, YEAR_CN } from '../components/shared'
 import { useStore } from '../store'
 
+const narrow = window.matchMedia('(max-width: 960px)')
+
 export default function PathDetail() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
-  const { state, set, isCompleted, plannedIn, setSemesters, notify, loggedIn } = useStore()
+  const { state, isCompleted, plannedIn, notify, loggedIn } = useStore()
   const [path, setPath] = useState<PathDetailT | null>(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const [tab, setTab] = useState<'map' | 'skills' | 'timeline'>('map')
+  const [mobile, setMobile] = useState(narrow.matches)
+  useEffect(() => {
+    const resize = () => setMobile(narrow.matches)
+    narrow.addEventListener('change', resize)
+    return () => narrow.removeEventListener('change', resize)
+  }, [])
+  const sheet = useRef<HTMLDialogElement>(null)
+  const showCourse = (cid: string | null) => {
+    setSelected(cid)
+    if (!cid) return
+    if (mobile) {
+      sheet.current?.showModal()
+      sheet.current?.scrollTo(0, 0)
+    } else {
+      setTab('map')
+    }
+  }
+  const [tab, setTab] = useState<'map' | 'skills' | 'timeline'>(() => narrow.matches ? 'timeline' : 'map')
   const [fav, setFav] = useState(false)
-  const [suggesting, setSuggesting] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -63,34 +81,6 @@ export default function PathDetail() {
     }
   }
 
-  const autoPlan = async () => {
-    setSuggesting(true)
-    try {
-      const first = state.semesters[0] ?? { label: '大二上', term: '上' }
-      const r = await api.suggest({
-        path_id: path.id,
-        completed_course_ids: state.completed,
-        start_label: first.label,
-        start_term: first.term,
-        num_semesters: Math.max(state.semesters.length, 4),
-        max_credits: Math.min(state.settings.max_credits, 18),
-        workload_limit: Math.min(state.settings.workload_limit, 16),
-      })
-      setSemesters(r.semesters)
-      set({ pathId: path.id })
-      notify(
-        r.unscheduled.length
-          ? `已產生 ${r.semesters.length} 學期建議，${r.unscheduled.length} 門課未排入`
-          : `已產生 ${r.semesters.length} 學期建議計畫`,
-      )
-      navigate('/planner')
-    } catch (e) {
-      notify(`排課失敗：${(e as Error).message}`)
-    } finally {
-      setSuggesting(false)
-    }
-  }
-
   return (
     <>
       <div className="row between mb">
@@ -101,15 +91,14 @@ export default function PathDetail() {
         </div>
         <div className="row">
           <button className="btn" onClick={toggleFav}>{fav ? '★ 已收藏' : '☆ 收藏'}{path.favorite_count ? ` (${path.favorite_count})` : ''}</button>
-          <button className="btn accent" onClick={autoPlan} disabled={suggesting}>
-            {suggesting ? '產生中…' : '依已修課程自動排入學期計畫'}
-          </button>
+          <Setup className="btn accent" pathId={path.id} title="自動排課" />
         </div>
       </div>
 
+      <Recommendations path={path} />
       <div className="grid cols-4 mb">
         <div className="card compact"><div className="tiny muted">課程數</div><b style={{ fontSize: '1.3rem' }}>{path.courses.length}</b> 門</div>
-        <div className="card compact"><div className="tiny muted">總學分</div><b style={{ fontSize: '1.3rem' }}>{path.total_credits}</b> 學分</div>
+        <div className="card compact"><div className="tiny muted">建議總學分</div><b style={{ fontSize: '1.3rem' }}>{path.total_credits}</b> 學分</div>
         <div className="card compact"><div className="tiny muted">你的進度</div><b style={{ fontSize: '1.3rem' }}>{progress.done}</b> 已修 · {progress.planned} 已排入</div>
         <div className="card compact">
           <div className="tiny muted">比較其他方向</div>
@@ -133,28 +122,33 @@ export default function PathDetail() {
         </div>
       </div>
 
-      <div className="tabs">
+      <div className="tabs path-tabs">
         <button className={tab === 'map' ? 'active' : ''} onClick={() => setTab('map')}>學習地圖</button>
         <button className={tab === 'skills' ? 'active' : ''} onClick={() => setTab('skills')}>能力拆解與推薦理由</button>
         <button className={tab === 'timeline' ? 'active' : ''} onClick={() => setTab('timeline')}>建議修課順序</button>
       </div>
 
-      {tab === 'map' && (
-        <div className="detail-layout">
-          <div>
-            <LearningMap path={path} selectedId={selected} onSelect={setSelected} />
+      {mobile && <dialog className="course-sheet" ref={sheet} aria-label="課程詳情"
+        onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+        <div>
+          <div className="sheet-bar">
+            <button className="btn sm" onClick={() => sheet.current?.close()}>關閉詳情</button>
           </div>
-          <aside className="side-panel">
-            {selectedCourse ? (
-              <CoursePanel course={selectedCourse} byId={byId} />
-            ) : (
-              <div className="card">
-                <h3>課程詳情</h3>
-                <p className="small muted">點選地圖中的課程節點，查看學分、開課時間、先修條件、課業負擔與推薦理由，並可直接加入學期計畫。</p>
-              </div>
-            )}
-          </aside>
+          {selectedCourse && <CoursePanel course={selectedCourse} byId={byId} />}
         </div>
+      </dialog>}
+
+      {tab === 'map' && (
+        <LearningMap path={path} mobile={mobile} selectedId={selected} onSelect={showCourse}>
+          {selectedCourse ? (
+            <CoursePanel course={selectedCourse} byId={byId} />
+          ) : (
+            <div className="card">
+              <h3>課程詳情</h3>
+              <p className="small muted">點選地圖中的課程節點，查看學分、開課時間、先修條件、課業負擔與推薦理由，並可直接加入學期計畫。</p>
+            </div>
+          )}
+        </LearningMap>
       )}
 
       {tab === 'skills' && (
@@ -172,7 +166,7 @@ export default function PathDetail() {
                   if (!c) return null
                   const cls = isCompleted(cid) ? 'done' : plannedIn(cid) >= 0 ? 'planned' : ''
                   return (
-                    <button key={cid} className={`course-pill ${cls}`} onClick={() => { setSelected(cid); setTab('map') }}>
+                    <button key={cid} className={`course-pill ${cls}`} onClick={() => showCourse(cid)}>
                       {c.name} <span className="tiny muted">{c.code} · {c.credits} 學分</span>
                     </button>
                   )
@@ -185,7 +179,7 @@ export default function PathDetail() {
 
       {tab === 'timeline' && (
         <>
-          <div className="timeline">
+          <div className="timeline path-timeline">
             {path.stages.map((st) => (
               <div key={st.label} className="stage">
                 <h4>{st.label}</h4>
@@ -194,7 +188,7 @@ export default function PathDetail() {
                   if (!c) return null
                   const cls = isCompleted(cid) ? 'done' : plannedIn(cid) >= 0 ? 'planned' : ''
                   return (
-                    <button key={cid} className={`course-pill ${cls}`} onClick={() => { setSelected(cid); setTab('map') }}>
+                    <button key={cid} className={`course-pill ${cls}`} onClick={() => showCourse(cid)}>
                       <span>{c.name}</span><span className="tiny muted">{c.credits} 學分</span>
                     </button>
                   )
@@ -205,7 +199,7 @@ export default function PathDetail() {
               </div>
             ))}
           </div>
-          <p className="small muted mt">順序為團隊依先修關係與開課學期整理的建議，實際可依個人進度調整。按「依已修課程自動排入學期計畫」可從你目前的進度產生個人化版本。</p>
+          <p className="small muted mt">順序為團隊依先修關係與開課學期整理的建議，實際可依個人進度調整。按「自動排課」可從你目前的進度產生個人化版本。</p>
         </>
       )}
     </>
