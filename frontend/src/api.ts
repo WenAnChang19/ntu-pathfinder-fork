@@ -333,7 +333,7 @@ export const api = {
 
   favorites: () => request<{ target_type: string; target_id: string }[]>('/api/favorites'),
   toggleFavorite: (body: { target_type: string; target_id: string }) =>
-    request<{ favorited: boolean }>('/api/favorites', { method: 'POST', body: JSON.stringify(body) }),
+    request<{ favorited: boolean; favorite_count: number }>('/api/favorites', { method: 'POST', body: JSON.stringify(body) }),
 }
 
 export const DAY_NAMES = ['', '一', '二', '三', '四', '五', '六', '日']

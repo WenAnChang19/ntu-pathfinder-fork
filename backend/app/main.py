@@ -55,6 +55,13 @@ def seed(db: Session) -> None:
     if db.scalar(select(func.count()).select_from(models.Review).where(models.Review.section_serial.is_not(None))) == 0:
         for r in seed_data.SEED_SECTION_REVIEWS:
             db.add(models.Review(**r))
+    else:
+        # 舊版種子評價中的「甲/乙/丙老師」同步更新為實際授課教師姓名
+        replacements = {"32102": ("乙老師", "林致廷老師"), "32103": ("丙老師", "張子璿老師"), "21001": ("甲老師", "朱樺老師")}
+        for rev in db.scalars(select(models.Review).where(models.Review.section_serial.in_(replacements))):
+            old, new = replacements[rev.section_serial]
+            if old in rev.comment:
+                rev.comment = rev.comment.replace(old, new)
     if db.scalar(select(func.count()).select_from(models.Post)) == 0:
         for p in seed_data.SEED_POSTS:
             thread = models.Post(**{k: v for k, v in p.items() if k != "replies"})
@@ -717,11 +724,15 @@ def toggle_favorite(body: schemas.FavoriteIn, user: models.User = Depends(curren
         models.Favorite.target_id == body.target_id))
     if f:
         db.delete(f)
-        db.commit()
-        return {"favorited": False}
-    db.add(models.Favorite(owner=user.username, target_type=body.target_type, target_id=body.target_id))
+        favorited = False
+    else:
+        db.add(models.Favorite(owner=user.username, target_type=body.target_type, target_id=body.target_id))
+        favorited = True
     db.commit()
-    return {"favorited": True}
+    count = db.scalar(
+        select(func.count()).select_from(models.Favorite)
+        .where(models.Favorite.target_type == body.target_type, models.Favorite.target_id == body.target_id)) or 0
+    return {"favorited": favorited, "favorite_count": count}
 
 
 # ---------------------------------------------------------------- 正式部署：同一個服務提供前端靜態檔

@@ -56,6 +56,7 @@ export default function PathDetail() {
     try {
       const r = await api.toggleFavorite({ target_type: 'path', target_id: path.id })
       setFav(r.favorited)
+      setPath((cur) => (cur ? { ...cur, favorite_count: r.favorite_count } : cur))
       notify(r.favorited ? '已收藏此路徑' : '已取消收藏')
     } catch (e) {
       notify(`收藏失敗：${(e as Error).message}`)

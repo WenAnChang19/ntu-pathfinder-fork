@@ -2,14 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, type PathSummary } from '../api'
 import { ErrorBox, Loading } from '../components/shared'
+import { useStore } from '../store'
 
 const EXAMPLES = ['我想成為類比 IC 設計工程師', '韌體與嵌入式系統', '量化研究員', 'AI 工程師', '科技產品經理', '資訊安全工程師']
 
 export default function Home() {
+  const { state, loggedIn } = useStore()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const [input, setInput] = useState(q)
   const [paths, setPaths] = useState<PathSummary[] | null>(null)
+  const [favIds, setFavIds] = useState<Set<string>>(new Set())
+  const [onlyFav, setOnlyFav] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -22,10 +26,28 @@ export default function Home() {
     return () => { alive = false }
   }, [q])
 
+  useEffect(() => {
+    let alive = true
+    if (!loggedIn) {
+      setFavIds(new Set())
+      setOnlyFav(false)
+      return
+    }
+    api.favorites()
+      .then((f) => {
+        if (alive) setFavIds(new Set(f.filter((x) => x.target_type === 'path').map((x) => x.target_id)))
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [loggedIn, state.owner])
+
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    setOnlyFav(false)
     setParams(input.trim() ? { q: input.trim() } : {})
   }
+
+  const shownPaths = paths ? (onlyFav ? paths.filter((p) => favIds.has(p.id)) : paths) : null
 
   return (
     <>
@@ -41,7 +63,7 @@ export default function Home() {
         </form>
         <div className="chips">
           {EXAMPLES.map((ex) => (
-            <button key={ex} type="button" className="chip" onClick={() => { setInput(ex); setParams({ q: ex }) }}>
+            <button key={ex} type="button" className="chip" onClick={() => { setOnlyFav(false); setInput(ex); setParams({ q: ex }) }}>
               {ex}
             </button>
           ))}
@@ -49,25 +71,42 @@ export default function Home() {
       </section>
 
       <div className="row between mb">
-        <h2>{q ? `「${q}」的學習路徑` : '所有職涯學習路徑'}</h2>
-        {q && <button className="btn ghost" onClick={() => { setInput(''); setParams({}) }}>顯示全部</button>}
+        <h2>{onlyFav ? `我收藏的學習路徑（${favIds.size}）` : q ? `「${q}」的學習路徑` : '所有職涯學習路徑'}</h2>
+        <div className="row" style={{ gap: '.4rem' }}>
+          {loggedIn && (
+            <button type="button" className={`toggle-chip${onlyFav ? ' on' : ''}`} onClick={() => setOnlyFav((v) => !v)}>
+              ★ 我的收藏（{favIds.size}）
+            </button>
+          )}
+          {(q || onlyFav) && (
+            <button className="btn ghost" onClick={() => { setOnlyFav(false); setInput(''); setParams({}) }}>顯示全部</button>
+          )}
+        </div>
       </div>
 
       {error && <ErrorBox error={error} />}
-      {!error && !paths && <Loading />}
-      {paths && paths.length === 0 && (
+      {!error && !shownPaths && <Loading />}
+      {shownPaths && shownPaths.length === 0 && (
         <div className="card empty">
-          找不到符合「{q}」的路徑。可改用「IC 設計」「軟體」「AI」「韌體」「資安」「量化」「生醫」「產品經理」等關鍵字，或
-          <Link to="/community"> 到投稿區分享你的路徑</Link>。
+          {onlyFav ? (
+            <>你還沒有收藏任何學習路徑，點進任一條路徑並按右上角的「☆ 收藏」即可加入。</>
+          ) : (
+            <>
+              找不到符合「{q}」的路徑。可改用「IC 設計」「軟體」「AI」「韌體」「資安」「量化」「生醫」「產品經理」等關鍵字，或
+              <Link to="/community"> 到投稿區分享你的路徑</Link>。
+            </>
+          )}
         </div>
       )}
-      {paths && paths.length > 0 && (
+      {shownPaths && shownPaths.length > 0 && (
         <div className="grid cols-3">
-          {paths.map((p) => (
+          {shownPaths.map((p) => (
             <Link key={p.id} to={`/paths/${p.id}`} className="card path-card" style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="row between">
                 <span className="tag primary">{p.category}</span>
-                {q && p.matched.length > 0 && <span className="tiny muted">符合：{p.matched.join('、')}</span>}
+                {favIds.has(p.id)
+                  ? <span className="tag accent">★ 已收藏</span>
+                  : q && p.matched.length > 0 && <span className="tiny muted">符合：{p.matched.join('、')}</span>}
               </div>
               <div className="title">{p.title}</div>
               <p className="small muted" style={{ flex: 1 }}>{p.summary}</p>
