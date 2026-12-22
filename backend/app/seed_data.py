@@ -292,6 +292,61 @@ COURSES = [
 from .seed_extra import EXTRA_COURSES, EXTRA_PATHS  # noqa: E402
 
 COURSES.extend(EXTRA_COURSES)
+
+# 依臺大課程網與開放式課程核對之常見授課教師；未逐筆核對的選修課留空，前端改導向臺大課程網查詢，避免顯示「XX系教師」假字眼。
+REAL_INSTRUCTORS: dict[str, str] = {
+    "calc1": "朱樺、蔡雅如、齊震宇",
+    "calc2": "朱樺、蔡雅如、齊震宇",
+    "linalg": "蘇柏青、顏嗣鈞",
+    "prob": "謝宏昀、周俊廷、葉丙成",
+    "prog": "劉邦鋒、張傑帆、孔令傑",
+    "circuit": "陳信樹、陳奕君、金藝璘",
+    "elec1": "林宗賢、林致廷、張子璿",
+    "elec2": "林宗賢、林致廷、張子璿",
+    "signal": "陳宏銘、楊奕軒",
+    "logic": "江介宏、吳安宇",
+    "em1": "鄭宇翔、周錫增、林晃嚴",
+    "em2": "鄭宇翔、周錫增、吳宗澤",
+    "semidev": "吳忠幟、張子璿",
+    "comparch": "劉宗德、洪士灝",
+    "analogic": "李致毅、呂良鴻、劉深淵",
+    "digitalic": "呂良鴻、黃鐘揚",
+    "vlsi": "劉宗德、簡韶逸、闕志達",
+    "rfic": "陳怡然、呂學士、盧信嘉",
+    "commsys": "林士駿、蘇炫榮、馮世邁",
+    "dsp": "丁建均、鐘嘉德、簡韶逸",
+    "control": "傅立成、連豊力、陳永耀",
+    "dsa": "林軒田、蔡欣穆",
+    "algo": "江蕙如、陳和麟、呂學一",
+    "sysprog": "鄭卜壬",
+    "os": "王凡",
+    "network": "廖婉君、王勝德",
+    "db": "駱明凌、楊東謀、陳銘憲",
+    "web": "黃鐘揚",
+    "ml": "李宏毅、林軒田",
+    "nlp": "陳信希、陳縕儂",
+    "llm": "陳縕儂、李宏毅",
+    "compiler": "陳俊良",
+    "security": "蕭旭君、陳尚澤",
+    "graphics": "陳炳宇",
+    "hci": "陳炳宇",
+    "optoelec": "黃升龍、林清富、林恭如",
+    "mgmt": "郭瑞祥、朱文儀、戚樹誠",
+    "marketing": "練乃華、周善瑜、簡怡雯",
+    "acct": "陳坤志、黃祥宇",
+    "econ1": "吳聰敏、林明仁、駱明慶",
+    "econ2": "吳聰敏、林明仁、王道一",
+    "finmgmt": "邱顯比、陳明賢、張森林",
+    "investments": "陳聖賢、陳其美、何耕宇",
+    "derivatives": "張森林、姜堯民",
+}
+
+for _c in COURSES:
+    if _c["id"] in REAL_INSTRUCTORS:
+        _c["instructor"] = REAL_INSTRUCTORS[_c["id"]]
+    elif _c["instructor"].endswith("教師"):
+        _c["instructor"] = ""
+
 COURSE_INDEX = {c["id"]: c for c in COURSES}
 
 

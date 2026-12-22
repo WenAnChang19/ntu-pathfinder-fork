@@ -83,7 +83,9 @@ export default function CourseDetail() {
             <dt>授課教師</dt><dd>
               {namedSections.length > 1
                 ? <>{namedSections.map((x) => x.instructor).join('、')} <span className="tiny muted">（{namedSections.length} 班，見下方比較）</span></>
-                : course.instructor || '—'}
+                : course.instructor
+                  ? course.instructor
+                  : <a href={course.source_url || 'https://course.ntu.edu.tw'} target="_blank" rel="noreferrer" className="small">依當學期臺大課程網 ↗</a>}
             </dd>
             <dt>開課學期</dt><dd>{course.terms.join('、')}學期 · 建議大{YEAR_CN[course.suggested_year]}修</dd>
             <dt>上課時間</dt><dd>{course.slot_text}</dd>

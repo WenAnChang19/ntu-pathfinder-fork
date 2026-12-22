@@ -212,7 +212,7 @@ function CoursePanel({ course, byId }: { course: Course; byId: Map<string, Cours
         <dt>學分</dt><dd>{course.credits}</dd>
         <dt>開課</dt><dd>{course.terms.join('、')}學期 · 建議大{YEAR_CN[course.suggested_year]}</dd>
         <dt>時間</dt><dd>{course.slot_text}</dd>
-        <dt>教師</dt><dd>{course.instructor || '—'}</dd>
+        <dt>教師</dt><dd>{course.instructor || <a href="https://course.ntu.edu.tw" target="_blank" rel="noreferrer" className="small">依當學期課程網 ↗</a>}</dd>
         <dt>負擔</dt><dd><Workload value={course.workload} /></dd>
         <dt>評價</dt><dd><Stars value={course.avg_rating} /> {course.review_count ? <span className="tiny muted">({course.review_count} 則)</span> : null}</dd>
         <dt>先修</dt>
