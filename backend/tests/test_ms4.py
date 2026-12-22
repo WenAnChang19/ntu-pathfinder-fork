@@ -112,8 +112,8 @@ async def main():
 
     # ---- 多職涯共同點
     s, r = await call("GET", "/api/paths/common")
-    check(s == 200 and len(r["paths"]) == 5, f"全部 5 條路徑的共同點：每條都要 {[c['name'] for c in r['core']]}")
-    check(all(c["path_count"] >= 2 for c in r["shared"]) and len(r["overlap"]) == 10, f"共用課程 {len(r['shared'])} 門、兩兩比較 10 組")
+    check(s == 200 and len(r["paths"]) == 20, f"全部 20 條路徑的共同點：每條都要 {[c['name'] for c in r['core']]}")
+    check(all(c["path_count"] >= 2 for c in r["shared"]) and len(r["overlap"]) == 190, f"共用課程 {len(r['shared'])} 門、兩兩比較 {len(r['overlap'])} 組")
     s, r = await call("GET", "/api/paths/common?ids=analog-ic,digital-ic,rf-ic")
     names = [c["name"] for c in r["core"]]
     check(s == 200 and "電路學" in names, f"三條 IC 路徑共同基礎：{names}（{r['core_credits']} 學分）")

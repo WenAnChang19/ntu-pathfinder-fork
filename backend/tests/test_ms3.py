@@ -123,9 +123,9 @@ async def main():
     low = [i for i in r["semesters"][0]["issues"] if i["kind"] == "credits" and i["level"] == "warning"]
     record("T19", "學分下限警告", s == 200 and low, low[0]["message"] if low else "無警告")
 
-    # T20 空白目標 → 回傳全部 5 條路徑（不報錯）
+    # T20 空白目標 → 回傳全部 20 條路徑（不報錯）
     s, r = await call("GET", "/api/paths?q=")
-    record("T20", "空白目標查詢", s == 200 and len(r) == 5, f"HTTP {s}，{len(r)} 條路徑")
+    record("T20", "空白目標查詢", s == 200 and len(r) == 20, f"HTTP {s}，{len(r)} 條路徑")
 
     # T21 收藏切換：加入 → 再按一次取消
     s1, r1 = await call("POST", "/api/favorites", {"target_type": "path", "target_id": "analog-ic"}, token=ms3)
@@ -166,17 +166,17 @@ async def main():
     record("T25", "密碼雜湊儲存與登出失效", row and "pass1234" not in row[0] and "$" in row[0] and s5 == 204 and s6 == 401,
            f"password_hash={row[0][:20]}…；登出 {s5}；登出後 /me {s6}")
 
-    # T26 課程資料 60 門，且每門都有來源與更新日期
+    # T26 課程資料 200 門，且每門都有來源與更新日期
     s, cs = await call("GET", "/api/courses")
-    record("T26", "課程資料擴充至 60 門", s == 200 and len(cs) == 60 and all(c["source"] and c["updated_at"] for c in cs),
+    record("T26", "課程資料擴充至 200 門", s == 200 and len(cs) == 200 and all(c["source"] and c["updated_at"] for c in cs),
            f"{len(cs)} 門，更新日期 {sorted({c['updated_at'] for c in cs})}")
 
-    # T27 短關鍵字「IC」：三條 IC 路徑都命中，但輸入「類比 IC」時類比路徑分數明顯領先
+    # T27 短關鍵字「IC」：三條以上 IC 路徑命中，但輸入「類比 IC」時類比路徑分數明顯領先
     s1, r1 = await call("GET", "/api/paths?q=IC")
     s2, r2 = await call("GET", "/api/paths?q=%E9%A1%9E%E6%AF%94%20IC")
     lead = r2[0]["score"] - (r2[1]["score"] if len(r2) > 1 else 0)
     record("T27", "關鍵字計分：短關鍵字不壟斷排名",
-           s1 == 200 and len(r1) == 3 and r2[0]["id"] == "analog-ic" and lead >= 5,
+           s1 == 200 and len(r1) >= 3 and r2[0]["id"] == "analog-ic" and lead >= 5,
            f"「IC」命中 {[x['id'] for x in r1]}；「類比 IC」第一名 {r2[0]['id']} 領先 {lead} 分")
 
     # T28 自訂學期名稱（非「大X上」）仍能自動排課，年級以學分推估

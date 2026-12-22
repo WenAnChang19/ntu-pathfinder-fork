@@ -68,7 +68,7 @@ docker run -p 8000:8000 -e DATABASE_URL=postgresql://user:pw@host/pathfinder -e 
 
 ## 目前資料範圍
 
-目前收錄電機、資工相關 60 門課程與 5 條職涯路徑（類比 IC、數位 IC、射頻 IC、軟體工程師、AI 工程師）。課號、授課教師與時段為團隊人工整理的示意資料，選課前請以[臺大課程網](https://course.ntu.edu.tw)為準。新增課程或路徑只需編輯 `backend/app/seed_data.py`，重新啟動後端即會更新。
+目前收錄 200 門跨領域課程與 20 條職涯路徑（涵蓋 IC 設計、硬體嵌入式、半導體、通訊光電、軟體系統、資安雲端、AI 與機器人、前端圖學、資料科學、量化金融、生醫工程與科技產品管理）。課號、授課教師與時段為團隊人工整理的示意資料，選課前請以[臺大課程網](https://course.ntu.edu.tw)為準。新增課程或路徑只需編輯 `backend/app/seed_data.py` 與 `backend/app/seed_extra.py`，重新啟動後端即會更新。
 
 ## 主要 API
 

@@ -1,10 +1,10 @@
-"""課程與學習路徑種子資料（第二階段：電機、資工相關領域，共 60 門）。
+"""課程與學習路徑種子資料（第三階段：跨領域共 200 門課、20 條職涯路徑）。
 
 資料由團隊人工整理自臺大課程網與系所網站，課號 / 授課教師 / 時段為示意，
 正式使用前請依臺大課程網（https://course.ntu.edu.tw）確認。
 """
 
-UPDATED = "2026-12-08"
+UPDATED = "2026-12-22"
 SOURCE = "臺大課程網（人工整理）"
 SOURCE_URL = "https://course.ntu.edu.tw"
 
@@ -289,6 +289,9 @@ COURSES = [
            description="資料清理、探索式分析、視覺化與基本統計模型，以 Python 實作完整資料流程。"),
 ]
 
+from .seed_extra import EXTRA_COURSES, EXTRA_PATHS  # noqa: E402
+
+COURSES.extend(EXTRA_COURSES)
 COURSE_INDEX = {c["id"]: c for c in COURSES}
 
 
@@ -608,3 +611,5 @@ SEED_SUBMISSIONS = [
      "course_ids": ["logic", "logiclab", "comparch", "digitalic", "vlsi"],
      "description": "邏輯設計實驗期末專題做完後，Verilog 已經很熟，可以直接修 VLSI。", "comments": []},
 ]
+
+PATHS.extend(EXTRA_PATHS)

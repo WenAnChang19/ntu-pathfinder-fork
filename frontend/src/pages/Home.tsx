@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, type PathSummary } from '../api'
 import { ErrorBox, Loading } from '../components/shared'
 
-const EXAMPLES = ['我想成為類比 IC 設計工程師', '數位晶片設計', '後端軟體工程師', 'AI 工程師', '射頻 / 無線通訊']
+const EXAMPLES = ['我想成為類比 IC 設計工程師', '韌體與嵌入式系統', '量化研究員', 'AI 工程師', '科技產品經理', '資訊安全工程師']
 
 export default function Home() {
   const [params, setParams] = useSearchParams()
@@ -57,7 +57,7 @@ export default function Home() {
       {!error && !paths && <Loading />}
       {paths && paths.length === 0 && (
         <div className="card empty">
-          找不到符合「{q}」的路徑。第一階段僅收錄電機與資工相關領域，可改用「IC 設計」「軟體」「AI」等關鍵字，或
+          找不到符合「{q}」的路徑。可改用「IC 設計」「軟體」「AI」「韌體」「資安」「量化」「生醫」「產品經理」等關鍵字，或
           <Link to="/community"> 到投稿區分享你的路徑</Link>。
         </div>
       )}

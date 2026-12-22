@@ -28,7 +28,7 @@ export default function Courses() {
   return (
     <>
       <h1>課程查詢</h1>
-      <p className="muted">第一階段收錄電機、資工相關課程。每門課整合課號、學分、授課教師、開課時間、先修條件、預估負擔、學習資源與學生評價。</p>
+      <p className="muted">收錄電資、半導體光電、機器人控制、資安雲端、資料量化金融、生醫工程與產品管理等跨領域課程。每門課整合課號、學分、授課教師、開課時間、先修條件、預估負擔、學習資源與學生評價。</p>
       <div className="card row mb">
         <input aria-label="搜尋課程" placeholder="搜尋課名、課號、教師或關鍵字" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
