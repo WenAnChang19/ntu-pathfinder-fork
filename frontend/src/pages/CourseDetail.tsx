@@ -93,9 +93,8 @@ export default function CourseDetail() {
           </dl>
           <p className="mt">{course.description}</p>
           {course.workload_note && <div className="alert info">📝 負擔說明：{course.workload_note}</div>}
-          <div className="row between mt">
+          <div className="row mt">
             <AddToPlan course={course} />
-            <span className="tiny muted">資料來源：<a href={course.source_url} target="_blank" rel="noreferrer">{course.source}</a> · 更新 {course.updated_at}</span>
           </div>
         </div>
 

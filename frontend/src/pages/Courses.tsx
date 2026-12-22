@@ -28,7 +28,7 @@ export default function Courses() {
   return (
     <>
       <h1>課程查詢</h1>
-      <p className="muted">收錄電資、半導體光電、機器人控制、資安雲端、資料量化金融、生醫工程與產品管理等跨領域課程。每門課整合課號、學分、授課教師、開課時間、先修條件、預估負擔、學習資源與學生評價。</p>
+      <p className="muted">搜尋課程名稱、課號、教師或篩選系所與開課學期。</p>
       <div className="card row mb">
         <input aria-label="搜尋課程" placeholder="搜尋課名、課號、教師或關鍵字" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
@@ -51,7 +51,7 @@ export default function Courses() {
       {!error && !courses && <Loading />}
       {courses && (
         <>
-          <div className="small muted mb">共 {courses.length} 門課程 · 資料更新 {meta?.data_updated_at}</div>
+          <div className="small muted mb">共 {courses.length} 門課程</div>
           {courses.length === 0 && <div className="card empty">沒有符合條件的課程。</div>}
           <div className="grid cols-3">
             {courses.map((c) => (

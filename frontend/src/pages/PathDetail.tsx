@@ -112,14 +112,7 @@ export default function PathDetail() {
 
       <div className="card mb">
         <h3>這個職業在做什麼？</h3>
-        <p className="small">{path.job_description}</p>
-        <div className="source-note">
-          ✔ {path.verified_by}　·　更新日期 {path.updated_at}　·　資料來源：
-          {path.sources.map((s, i) => (
-            <span key={s.url}>{i > 0 && '、'}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
-          ))}
-          。本路徑為示意規劃，正式選課請依課程網確認實際先修規定與開課時間。
-        </div>
+        <p className="small" style={{ marginBottom: 0 }}>{path.job_description}</p>
       </div>
 
       <div className="tabs path-tabs">
@@ -199,7 +192,7 @@ export default function PathDetail() {
               </div>
             ))}
           </div>
-          <p className="small muted mt">順序為團隊依先修關係與開課學期整理的建議，實際可依個人進度調整。按「自動排課」可從你目前的進度產生個人化版本。</p>
+          <p className="small muted mt">點選「自動排課」可依你的已修進度產生個人化課表。</p>
         </>
       )}
     </>
@@ -239,7 +232,6 @@ function CoursePanel({ course, byId }: { course: Course; byId: Map<string, Cours
         <AddToPlan course={course} compact />
         <Link to={`/courses/${course.id}`} className="btn sm ghost">完整資訊 →</Link>
       </div>
-      <div className="tiny muted mt">資料來源：{course.source} · 更新 {course.updated_at}</div>
     </div>
   )
 }

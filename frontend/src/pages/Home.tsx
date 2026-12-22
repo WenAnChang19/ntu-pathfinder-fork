@@ -158,13 +158,10 @@ export default function Home() {
               <p className="muted">{p.summary}</p>
               <div className="stat-row">
                 <span><b>{p.skill_count}</b> 項能力</span>
-                <span><b>{p.course_count}</b> 門推薦課</span>
-                <span>共 <b>{p.total_credits}</b> 學分</span>
+                <span><b>{p.course_count}</b> 門課</span>
+                <span><b>{p.total_credits}</b> 學分</span>
               </div>
-              <div className="row between">
-                <span className="tiny muted" title={p.verified_by}>
-                  {p.verified_by && '✓ 已整理 · '}更新 {p.updated_at}
-                </span>
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
                 <strong className="small">查看路徑 →</strong>
               </div>
             </Link>

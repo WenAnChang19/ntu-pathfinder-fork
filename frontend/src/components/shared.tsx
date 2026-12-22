@@ -119,7 +119,7 @@ export function Loading({ text = '載入中…' }: { text?: string }) {
 }
 
 export function ErrorBox({ error }: { error: string }) {
-  return <div className="alert error">{error}（請確認後端 API 已啟動於 http://localhost:8000）</div>
+  return <div className="alert error">無法載入資料：{error}</div>
 }
 
 /** 按讚按鈕：按一次讚、再按一次收回。未登入時以瀏覽器識別碼計算，每人只算一次。 */

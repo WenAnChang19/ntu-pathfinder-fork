@@ -17,7 +17,7 @@ export default function App() {
       <header className="nav">
         <div className="nav-inner">
           <NavLink to="/" className="brand">
-            NTU PathFinder <span>beta</span>
+            NTU PathFinder
           </NavLink>
           <nav className="nav-links">
             <NavLink to="/" end>學習路徑</NavLink>
@@ -34,14 +34,7 @@ export default function App() {
         <Outlet />
       </main>
       <footer className="footer">
-        NTU PathFinder — 台大學生個人化學習地圖（第 G 組期末專題）。
-        {meta && (
-          <>
-            {' '}課程資料來源：<a href={meta.data_source_url} target="_blank" rel="noreferrer">{meta.data_source}</a>，更新日期 {meta.data_updated_at}。
-            課號與時段為人工整理，選課前請以臺大課程網為準。
-          </>
-        )}
-        {!meta && <> 無法連線到後端 API，請先啟動 backend（port 8000）。</>}
+        NTU PathFinder · 課程資訊以<a href={meta?.data_source_url ?? 'https://course.ntu.edu.tw'} target="_blank" rel="noreferrer">臺大課程網</a>為準
       </footer>
       {toast && <div className="toast">{toast}</div>}
     </>

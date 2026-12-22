@@ -9,16 +9,7 @@ export default function SectionCompare({ data, onPick }: {
   onPick?: (serial: string) => void
 }) {
   const secs = data.sections
-  if (secs.length < 2) {
-    return (
-      <div className="card">
-        <h3>同課號不同老師</h3>
-        <div className="muted small">
-          目前資料中這門課只有一班（{secs[0]?.instructor || '教師未定'}）。{secs[0]?.note}
-        </div>
-      </div>
-    )
-  }
+  if (secs.length < 2) return null
 
   const best = (key: keyof Section, dir: 'max' | 'min') => {
     const vals = secs.map((s) => s[key]).filter((v): v is number => typeof v === 'number')
@@ -89,7 +80,6 @@ export default function SectionCompare({ data, onPick }: {
           </tbody>
         </table>
       </div>
-      <div className="tiny muted mt">流水號、時段與評分比例為人工整理的示意資料，選課前請以臺大課程網為準。</div>
     </div>
   )
 }

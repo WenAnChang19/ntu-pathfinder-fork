@@ -69,8 +69,8 @@ export default function Community() {
 
   return (
     <>
-      <h1>學習路徑投稿與評價</h1>
-      <p className="muted">分享你的修課經驗與建議順序。投稿經管理員審核後公開，其他同學可以按讚、收藏與提出建議。<Link to="/admin" className="small"> 管理員審核 →</Link></p>
+      <h1>學習路徑投稿</h1>
+      <p className="muted">分享你的修課順序與心得，瀏覽其他同學推薦的路線並按讚收藏。</p>
       {error && <ErrorBox error={error} />}
       <div className="detail-layout">
         <div className="stack">
