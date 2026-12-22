@@ -1,0 +1,71 @@
+.community {
+  max-width: 920px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.community header p,
+.submission-dialog h2 {
+  margin: 0;
+}
+html:has(.submission-dialog[open]) {
+  overflow: hidden;
+}
+.submission-dialog {
+  --inset: clamp(16px, 4vw, 24px);
+  width: min(600px, 94vw);
+  max-width: 94vw;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 20px 80px #11234140;
+  overscroll-behavior: contain;
+}
+.submission-dialog::backdrop {
+  background: #10264c75;
+}
+.submission-dialog form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.submission-dialog form > .row,
+.submission-actions {
+  padding: 14px var(--inset);
+}
+.submission-dialog fieldset {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  border: solid var(--border);
+  border-width: 1px 0;
+  padding: 16px var(--inset);
+}
+.submission-dialog .course-links {
+  margin: 4px 0;
+}
+.submission-dialog .scroll-list {
+  max-height: min(220px, 24dvh);
+}
+.submission-dialog .check {
+  color: var(--text);
+  min-height: 38px;
+}
+.submission-dialog .check:has(:checked) {
+  background: var(--primary-soft);
+}
+.submission-actions .alert {
+  margin-bottom: 10px;
+}
+@media (max-width: 640px) {
+  .community header > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .submission-dialog h2 {
+    font-size: 1.1rem;
+  }
+}
