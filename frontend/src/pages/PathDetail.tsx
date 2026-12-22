@@ -24,12 +24,8 @@ export default function PathDetail() {
   const showCourse = (cid: string | null) => {
     setSelected(cid)
     if (!cid) return
-    if (mobile) {
-      sheet.current?.showModal()
-      sheet.current?.scrollTo(0, 0)
-    } else {
-      setTab('map')
-    }
+    sheet.current?.showModal()
+    sheet.current?.scrollTo(0, 0)
   }
   const [tab, setTab] = useState<'map' | 'skills' | 'timeline'>(() => narrow.matches ? 'timeline' : 'map')
   const [fav, setFav] = useState(false)
@@ -121,27 +117,18 @@ export default function PathDetail() {
         <button className={tab === 'timeline' ? 'active' : ''} onClick={() => setTab('timeline')}>建議修課順序</button>
       </div>
 
-      {mobile && <dialog className="course-sheet" ref={sheet} aria-label="課程詳情"
+      <dialog className="course-sheet" ref={sheet} aria-label="課程詳情"
         onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
         <div>
           <div className="sheet-bar">
-            <button className="btn sm" onClick={() => sheet.current?.close()}>關閉詳情</button>
+            <button className="btn sm" onClick={() => sheet.current?.close()}>關閉</button>
           </div>
           {selectedCourse && <CoursePanel course={selectedCourse} byId={byId} />}
         </div>
-      </dialog>}
+      </dialog>
 
       {tab === 'map' && (
-        <LearningMap path={path} mobile={mobile} selectedId={selected} onSelect={showCourse}>
-          {selectedCourse ? (
-            <CoursePanel course={selectedCourse} byId={byId} />
-          ) : (
-            <div className="card">
-              <h3>課程詳情</h3>
-              <p className="small muted">點選地圖中的課程節點，查看學分、開課時間、先修條件、課業負擔與推薦理由，並可直接加入學期計畫。</p>
-            </div>
-          )}
-        </LearningMap>
+        <LearningMap path={path} mobile={mobile} selectedId={selected} onSelect={showCourse} />
       )}
 
       {tab === 'skills' && (

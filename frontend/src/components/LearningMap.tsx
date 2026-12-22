@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Background, Controls, Handle, MarkerType, Position, ReactFlow,
   type Edge, type Node, type NodeProps,
@@ -32,12 +32,11 @@ function CourseNode({ data }: NodeProps<MapNode>) {
 
 const nodeTypes = { course: CourseNode }
 
-export default function LearningMap({ path, mobile, selectedId, onSelect, children }: {
+export default function LearningMap({ path, mobile, selectedId, onSelect }: {
   path: PathDetail
   mobile: boolean
   selectedId: string | null
   onSelect: (id: string | null) => void
-  children: ReactNode
 }) {
   const { state } = useStore()
   const [expanded, setExpanded] = useState(false)
@@ -89,7 +88,7 @@ export default function LearningMap({ path, mobile, selectedId, onSelect, childr
       else if (missing.length) status = 'suggested'
       return {
         id: course.id, type: 'course',
-        position: { x: col * 230, y: row * 125 },
+        position: { x: col * 235, y: row * 124 },
         style: { opacity: selectedId && !related.has(course.id) ? 0.32 : 1 },
         data: { course, status, selected: selectedId === course.id },
       }
@@ -99,11 +98,11 @@ export default function LearningMap({ path, mobile, selectedId, onSelect, childr
 
   const byId = new Map(nodes.map(n => [n.id, n.data]))
   return (
-    <div className={`detail-layout course-map${expanded ? ' expanded' : ''}`}>
+    <div className={`course-map${expanded ? ' expanded' : ''}`}>
       <div>
         <div className="row between map-tools">
           {selectedId ? <button className="btn sm" onClick={() => onSelect(null)}>清除聚焦</button>
-            : <span className="small muted">點選課程查看先修與後續課程</span>}
+            : <span className="small muted">可拖曳平移、滾輪縮放，點選課程查看詳細資訊</span>}
           <button className="btn sm" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? '退出全螢幕' : '全螢幕'}
           </button>
@@ -136,9 +135,9 @@ export default function LearningMap({ path, mobile, selectedId, onSelect, childr
           <>
             <div className="map-wrap">
               <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView
-                fitViewOptions={{ padding: 0.1 }} nodesDraggable={false} nodesConnectable={false}
-                onPaneClick={() => onSelect(null)} onNodeClick={(_, n) => onSelect(n.id)} minZoom={0.25}>
-                <Background gap={18} color="#e6eaf2" />
+                fitViewOptions={{ padding: 0.06, minZoom: 0.72, maxZoom: 1.15 }} nodesDraggable={false} nodesConnectable={false}
+                onPaneClick={() => onSelect(null)} onNodeClick={(_, n) => onSelect(n.id)} minZoom={0.4} maxZoom={1.8}>
+                <Background gap={20} color="#e6eaf2" />
                 <Controls showInteractive={false} />
               </ReactFlow>
             </div>
@@ -150,7 +149,6 @@ export default function LearningMap({ path, mobile, selectedId, onSelect, childr
           </>
         )}
       </div>
-      {!mobile && <aside className="side-panel">{children}</aside>}
     </div>
   )
 }

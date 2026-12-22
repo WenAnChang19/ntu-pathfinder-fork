@@ -1,4 +1,8 @@
 .map-tools { margin-bottom: .65rem; }
+.course-map .map-wrap { height: clamp(560px, 72dvh, 760px); }
+.course-map .map-node { width: 205px; padding: .65rem .8rem; box-shadow: 0 2px 8px rgba(16, 39, 69, .08); }
+.course-map .map-node .n { font-size: 1.02rem; line-height: 1.3; margin-bottom: .15rem; }
+.course-map .map-node .c { font-size: .8rem; line-height: 1.35; }
 .map-node.suggested, .legend i.suggested { border-color: var(--warn); background: var(--warn-soft); }
 .map-node.suggested .c { color: #784d10; }
 body:has(.course-map.expanded), body:has(.course-sheet[open]) { overflow: hidden; }
@@ -9,19 +13,20 @@ body:has(.course-map.expanded), body:has(.course-sheet[open]) { overflow: hidden
 .course-map.expanded .map-tools {
   position: sticky; top: -1rem; padding-block: .45rem; z-index: 10; background: var(--surface-2);
 }
-.course-map.expanded .map-wrap { height: calc(100dvh - 11rem); min-height: 320px; }
-.course-map.expanded .side-panel { top: 0; max-height: calc(100dvh - 2rem); overflow: auto; }
+.course-map.expanded .map-wrap { height: calc(100dvh - 8rem); min-height: 420px; }
 
 .course-sheet {
-  width: min(100%, 580px); max-width: 100%; max-height: 70dvh; padding: 0;
-  margin: auto auto 0; border: none; border-radius: 18px 18px 0 0;
+  width: min(92vw, 520px); max-width: 100%; max-height: 82dvh; padding: 0;
+  margin: auto; border: none; border-radius: 16px;
   color: inherit; overscroll-behavior: contain;
+  box-shadow: 0 18px 48px rgba(16, 39, 69, .24);
 }
 .course-sheet::backdrop { background: #10274555; }
 .sheet-bar { text-align: right; background: white; padding: .5rem .85rem; position: sticky; top: 0; z-index: 1; }
 .course-sheet .card { border: none; padding-top: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 
 @media (max-width: 960px) {
+  .course-sheet { width: min(100%, 580px); max-height: 75dvh; margin: auto auto 0; border-radius: 18px 18px 0 0; }
   .tabs.path-tabs { justify-content: space-between; }
   .tabs.path-tabs button { padding: .7rem .1rem; font-size: clamp(.75rem, 3.8vw, .95rem); }
   .path-timeline { flex-direction: column; }
